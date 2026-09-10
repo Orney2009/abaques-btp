@@ -85,6 +85,16 @@ class ConnexionViewTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertIn("access", response.data)
 
+    def test_refresh_avec_utilisateur_supprime_retourne_401_sans_planter(self):
+        token_url = reverse("token-obtain-pair")
+        tokens = self.client.post(token_url, {"email": "etu@example.com", "password": "motdepasse123"}).data
+        self.utilisateur.delete()
+
+        refresh_url = reverse("token-refresh")
+        response = self.client.post(refresh_url, {"refresh": tokens["refresh"]})
+
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
 
 class EstAdminPermissionTests(APITestCase):
     def setUp(self):
