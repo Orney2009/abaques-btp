@@ -1,0 +1,252 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { Line } from '@/lib/chartjs'
+import { useCalculStore } from '@/stores/calcul'
+import Icon from '@/components/common/Icon.vue'
+
+const props = defineProps<{ slug: string }>()
+const calcul = useCalculStore()
+
+const phi = ref('')
+const copie = ref(false)
+
+async function soumettre() {
+  copie.value = false
+  await calcul.calculer(props.slug, { phi: phi.value })
+}
+
+async function copier() {
+  if (!calcul.resultat?.resultat) return
+  await navigator.clipboard.writeText(JSON.stringify(calcul.resultat.resultat, null, 2))
+  copie.value = true
+}
+
+const courbe = computed(
+  () => calcul.resultat?.courbe as Array<{ phi: number; nq: number; nc: number; n_gamma: number }> | null,
+)
+const resultat = computed(() => calcul.resultat?.resultat as { nq: number; nc: number; n_gamma: number } | undefined)
+
+const chartData = computed(() => {
+  if (!courbe.value) return null
+  return {
+    datasets: [
+      {
+        label: 'Nq',
+        data: courbe.value.map((p) => ({ x: p.phi, y: p.nq })),
+        borderColor: '#c2540b',
+        pointRadius: 0,
+        borderWidth: 2.5,
+      },
+      {
+        label: 'Nc',
+        data: courbe.value.map((p) => ({ x: p.phi, y: p.nc })),
+        borderColor: '#3457a6',
+        pointRadius: 0,
+        borderWidth: 2.5,
+      },
+      {
+        label: 'Nγ',
+        data: courbe.value.map((p) => ({ x: p.phi, y: p.n_gamma })),
+        borderColor: '#a64534',
+        pointRadius: 0,
+        borderWidth: 2.5,
+      },
+    ],
+  }
+})
+
+const chartOptions = computed(() => ({
+  responsive: true,
+  scales: {
+    x: { type: 'linear' as const, title: { display: true, text: "φ' (degrés)" } },
+    y: { title: { display: true, text: 'Facteur de portance' } },
+  },
+  plugins: {
+    legend: { position: 'top' as const },
+    annotation: {
+      annotations: resultat.value
+        ? {
+            nq: {
+              type: 'point' as const,
+              xValue: Number(phi.value),
+              yValue: resultat.value.nq,
+              backgroundColor: '#c2540b',
+              borderColor: 'white',
+              borderWidth: 2,
+              radius: 5,
+            },
+            nc: {
+              type: 'point' as const,
+              xValue: Number(phi.value),
+              yValue: resultat.value.nc,
+              backgroundColor: '#3457a6',
+              borderColor: 'white',
+              borderWidth: 2,
+              radius: 5,
+            },
+            n_gamma: {
+              type: 'point' as const,
+              xValue: Number(phi.value),
+              yValue: resultat.value.n_gamma,
+              backgroundColor: '#a64534',
+              borderColor: 'white',
+              borderWidth: 2,
+              radius: 5,
+            },
+          }
+        : {},
+    },
+  },
+}))
+</script>
+
+<template>
+  <div class="calc-grid">
+    <div class="card chart-card">
+      <span class="chart-card__title">Facteurs de portance Nq, Nc, Nγ</span>
+
+      <p v-if="calcul.chargementCalcul" class="skeleton-text">Calcul en cours…</p>
+      <p v-else-if="calcul.erreurCalcul" role="alert" class="alert">{{ calcul.erreurCalcul }}</p>
+      <div v-else-if="chartData" class="chart-card__canvas">
+        <Line :data="chartData" :options="chartOptions" />
+      </div>
+      <p v-else class="skeleton-text">Renseigne un angle de frottement interne pour afficher les courbes.</p>
+
+      <p class="chart-card__hint">
+        Les repères se positionnent automatiquement sur les courbes à partir de la valeur φ' saisie ci-contre.
+      </p>
+    </div>
+
+    <div class="form-column">
+      <form class="card form-card" @submit.prevent="soumettre">
+        <span class="form-card__title">Calculer Nq, Nc, Nγ</span>
+
+        <div class="field">
+          <label class="field-label" for="phi">Angle de frottement interne φ' (degrés)</label>
+          <input id="phi" v-model="phi" class="input input-mono" type="number" step="any" required />
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block" :disabled="calcul.chargementCalcul">Calculer</button>
+      </form>
+
+      <div v-if="resultat" class="card-soft result-card">
+        <span class="result-card__label">Résultat</span>
+        <div class="result-card__grid">
+          <div class="result-card__tile">
+            <span class="result-card__tile-label">Nq</span>
+            <span class="result-card__tile-value">{{ resultat.nq.toFixed(2) }}</span>
+          </div>
+          <div class="result-card__tile">
+            <span class="result-card__tile-label">Nc</span>
+            <span class="result-card__tile-value">{{ resultat.nc.toFixed(2) }}</span>
+          </div>
+          <div class="result-card__tile">
+            <span class="result-card__tile-label">Nγ</span>
+            <span class="result-card__tile-value">{{ resultat.n_gamma.toFixed(2) }}</span>
+          </div>
+        </div>
+        <button type="button" class="btn btn-ghost result-card__copy" @click="copier">
+          <Icon name="copy" :size="14" />
+          {{ copie ? 'Copié !' : 'Copier le résultat' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.calc-grid {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 22px;
+}
+
+@media (max-width: 900px) {
+  .calc-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.chart-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.chart-card__title {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 15.5px;
+}
+
+.chart-card__canvas {
+  min-height: 320px;
+}
+
+.chart-card__hint {
+  font-size: 12.5px;
+  color: var(--color-text-muted);
+  line-height: 1.5;
+}
+
+.form-column {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.form-card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.form-card__title {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 15.5px;
+}
+
+.result-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.result-card__label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-primary-soft-text);
+}
+
+.result-card__grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.result-card__tile {
+  background: white;
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.result-card__tile-label {
+  font-size: 11.5px;
+  color: var(--color-text-muted);
+}
+
+.result-card__tile-value {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 17px;
+}
+
+.result-card__copy {
+  width: fit-content;
+  color: var(--color-primary);
+}
+</style>

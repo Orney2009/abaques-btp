@@ -1,0 +1,73 @@
+<script setup lang="ts">
+import { ref } from 'vue'
+import { useSignalementsStore } from '@/stores/signalements'
+
+const signalements = useSignalementsStore()
+const ouvert = ref(false)
+const message = ref('')
+
+async function soumettre() {
+  await signalements.envoyer(message.value)
+  if (signalements.envoye) {
+    message.value = ''
+  }
+}
+
+function reouvrir() {
+  signalements.reinitialiser()
+  ouvert.value = true
+}
+</script>
+
+<template>
+  <section class="signalement">
+    <button v-if="!ouvert" type="button" class="btn-link signalement__toggle" @click="ouvert = true">
+      Vous ne trouvez pas votre abaque ?
+    </button>
+
+    <div v-else class="card signalement__card">
+      <template v-if="signalements.envoye">
+        <p>Merci, votre signalement a été transmis.</p>
+        <button type="button" class="btn-link" @click="reouvrir">Signaler autre chose</button>
+      </template>
+      <form v-else class="signalement__form" @submit.prevent="soumettre">
+        <div class="field">
+          <label class="field-label" for="signalement-message">Quel abaque manque-t-il ?</label>
+          <textarea
+            id="signalement-message"
+            v-model="message"
+            class="input"
+            required
+            rows="3"
+            placeholder="Décris l'abaque, sa norme, ou d'où tu le connais…"
+          ></textarea>
+        </div>
+        <p v-if="signalements.erreur" role="alert" class="alert">{{ signalements.erreur }}</p>
+        <button type="submit" class="btn btn-primary" :disabled="signalements.envoi">Envoyer</button>
+      </form>
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.signalement {
+  margin-top: 18px;
+}
+
+.signalement__toggle {
+  font-size: 13.5px;
+}
+
+.signalement__card {
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.signalement__form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+</style>

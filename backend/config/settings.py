@@ -119,6 +119,8 @@ STORAGES = {
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+AUTH_USER_MODEL = "comptes.Utilisateur"
+
 
 # Django REST Framework
 # https://www.django-rest-framework.org/api-guide/settings/
@@ -131,6 +133,11 @@ REST_FRAMEWORK = {
     "DEFAULT_FILTER_BACKENDS": ("django_filters.rest_framework.DjangoFilterBackend",),
     # Pas de pagination globale (DTS section 6.1) — seul /historique/ est
     # paginé, via une pagination_class définie sur sa vue (L04).
+    # Throttling anti brute-force réservé à /auth/token/ (DTS section 6.1) —
+    # pas de DEFAULT_THROTTLE_CLASSES global, uniquement ce scope nommé.
+    "DEFAULT_THROTTLE_RATES": {
+        "auth-token": "5/min",
+    },
 }
 
 # djangorestframework-simplejwt

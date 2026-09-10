@@ -1,10 +1,138 @@
 <script setup lang="ts">
-// Connexion (compte optionnel) — voir DTS section 7.1. Implémenté en L01.
+import { ref } from 'vue'
+import { RouterLink, useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
+
+const auth = useAuthStore()
+const router = useRouter()
+
+const email = ref('')
+const password = ref('')
+const erreur = ref('')
+const enCours = ref(false)
+
+async function soumettre() {
+  erreur.value = ''
+  enCours.value = true
+  try {
+    await auth.connexion(email.value, password.value)
+    router.push('/')
+  } catch {
+    erreur.value = 'Email ou mot de passe incorrect.'
+  } finally {
+    enCours.value = false
+  }
+}
 </script>
 
 <template>
-  <main>
-    <h1>Connexion</h1>
-    <p>Formulaire de connexion (à venir, L01).</p>
+  <main class="auth-page">
+    <div class="auth-card">
+      <div class="auth-card__intro">
+        <h1 class="auth-card__title">Content de te revoir</h1>
+        <p class="auth-card__subtitle">Connecte-toi pour retrouver ton historique de consultation.</p>
+      </div>
+
+      <form class="auth-card__form" @submit.prevent="soumettre">
+        <div class="field">
+          <label class="field-label" for="email">Email</label>
+          <input
+            id="email"
+            v-model="email"
+            class="input"
+            type="email"
+            autocomplete="email"
+            placeholder="toi@exemple.com"
+            required
+          />
+        </div>
+        <div class="field">
+          <label class="field-label" for="password">Mot de passe</label>
+          <input
+            id="password"
+            v-model="password"
+            class="input"
+            type="password"
+            autocomplete="current-password"
+            placeholder="••••••••"
+            required
+          />
+        </div>
+
+        <p v-if="erreur" role="alert" class="alert">{{ erreur }}</p>
+
+        <button type="submit" class="btn btn-primary btn-block" :disabled="enCours">Se connecter</button>
+      </form>
+
+      <p class="auth-card__switch">
+        Pas encore de compte ? <RouterLink to="/inscription">S'inscrire</RouterLink>
+      </p>
+      <p class="auth-card__note">
+        Compte optionnel — la consultation et le calcul restent libres sans compte.
+      </p>
+    </div>
   </main>
 </template>
+
+<style scoped>
+.auth-page {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.auth-card {
+  width: 420px;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  background: var(--color-surface);
+  border-radius: 24px;
+  padding: 40px 36px;
+  box-shadow: var(--shadow-card-lg);
+}
+
+.auth-card__intro {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: center;
+}
+
+.auth-card__title {
+  font-size: 23px;
+}
+
+.auth-card__subtitle {
+  font-size: 14px;
+  color: var(--color-text-muted);
+  line-height: 1.5;
+}
+
+.auth-card__form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.auth-card__switch {
+  text-align: center;
+  font-size: 13.5px;
+  color: var(--color-text-muted);
+}
+
+.auth-card__switch a {
+  font-weight: 600;
+}
+
+.auth-card__note {
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--color-text-faint-2);
+  border-top: 1px solid var(--color-border-soft);
+  padding-top: 16px;
+}
+</style>

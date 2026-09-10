@@ -1,4 +1,11 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
+
+declare module 'vue-router' {
+  interface RouteMeta {
+    requiresAuth?: boolean
+  }
+}
 
 // Routes frontend — voir DTS section 7.1
 const router = createRouter({
@@ -33,8 +40,17 @@ const router = createRouter({
       path: '/historique',
       name: 'historique',
       component: () => import('../views/HistoriqueView.vue'),
+      meta: { requiresAuth: true },
     },
   ],
+})
+
+// Vue Historique protégée (DTS section 7.1) — redirige vers la connexion
+// si l'utilisateur n'a pas de session.
+router.beforeEach((to) => {
+  if (to.meta.requiresAuth && !useAuthStore().estConnecte) {
+    return { name: 'connexion' }
+  }
 })
 
 export default router
