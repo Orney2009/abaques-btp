@@ -1,3 +1,180 @@
-from django.test import TestCase
+from django.contrib.auth import get_user_model
+from django.urls import reverse
+from rest_framework import status
+from rest_framework.test import APITestCase
 
-# Create your tests here.
+from catalogue.models import Abaque, Categorie
+
+from .formules import ValeurHorsPlage, executer, flambement_ec3, terzaghi
+from .models import AbaqueDonnee
+
+Utilisateur = get_user_model()
+
+
+def creer_abaque(**kwargs):
+    # Slugs/noms distincts des données réelles seedées par migration
+    # (calcul 0002/0003) pour ne jamais entrer en collision avec elles.
+    categorie, _ = Categorie.objects.get_or_create(slug="sols-test", defaults={"nom": "Sols test"})
+    kwargs.setdefault("nom", "Capacité portante Terzaghi (test)")
+    kwargs.setdefault("slug", "terzaghi-test")
+    kwargs.setdefault("type_interaction", Abaque.TypeInteraction.INTERPOLATION)
+    kwargs.setdefault("slug_calcul", "terzaghi")
+    return Abaque.objects.create(categorie=categorie, **kwargs)
+
+
+class TerzaghiFormuleTests(APITestCase):
+    def setUp(self):
+        self.abaque = creer_abaque()
+        # Table Nγ volontairement synthétique (chiffres ronds) : les valeurs
+        # normatives réelles restent à saisir/valider par Orlando (cf.
+        # Sources-Abaques-MVP.md — aucune source encore fiabilisée).
+        for phi, n_gamma in [(0, 0), (20, 10), (40, 30)]:
+            AbaqueDonnee.objects.create(abaque=self.abaque, cle=str(phi), valeurs={"phi": phi, "n_gamma": n_gamma})
+
+    def test_nq_nc_valeurs_connues(self):
+        resultat = terzaghi(self.abaque, {"phi": 30})
+        self.assertAlmostEqual(resultat["resultat"]["nq"], 18.4, places=1)
+        self.assertAlmostEqual(resultat["resultat"]["nc"], 30.14, places=1)
+
+    def test_nq_nc_a_phi_zero_utilise_la_limite_de_prandtl(self):
+        resultat = terzaghi(self.abaque, {"phi": 0})
+        self.assertAlmostEqual(resultat["resultat"]["nq"], 1.0, places=2)
+        self.assertAlmostEqual(resultat["resultat"]["nc"], 5.14, places=2)
+
+    def test_n_gamma_interpole_lineairement(self):
+        resultat = terzaghi(self.abaque, {"phi": 10})
+        self.assertAlmostEqual(resultat["resultat"]["n_gamma"], 5.0, places=6)
+
+    def test_n_gamma_sur_un_point_exact_de_la_table(self):
+        resultat = terzaghi(self.abaque, {"phi": 20})
+        self.assertEqual(resultat["resultat"]["n_gamma"], 10)
+
+    def test_phi_hors_plage_de_la_table_leve_une_erreur(self):
+        with self.assertRaises(ValeurHorsPlage):
+            terzaghi(self.abaque, {"phi": 60})
+
+    def test_phi_manquant_leve_une_erreur(self):
+        with self.assertRaises(ValeurHorsPlage):
+            terzaghi(self.abaque, {})
+
+    def test_table_vide_leve_une_erreur(self):
+        abaque_sans_donnees = creer_abaque(slug="terzaghi-test-2", nom="Terzaghi test 2")
+        with self.assertRaises(ValeurHorsPlage):
+            terzaghi(abaque_sans_donnees, {"phi": 20})
+
+    def test_courbe_couvre_la_plage_de_la_table(self):
+        resultat = terzaghi(self.abaque, {"phi": 20})
+        self.assertEqual(resultat["courbe"][0]["phi"], 0)
+        self.assertEqual(resultat["courbe"][-1]["phi"], 40)
+        self.assertEqual(len(resultat["courbe"]), 21)
+
+
+class FlambementEc3FormuleTests(APITestCase):
+    def setUp(self):
+        self.abaque = creer_abaque(slug="flambement-ec3-test", nom="Flambement EC3 (test)", slug_calcul="flambement_ec3")
+
+    def test_chi_vaut_1_a_lambda_0_2(self):
+        resultat = flambement_ec3(self.abaque, {"lambda_barre": 0.2, "courbe": "b"})
+        self.assertAlmostEqual(resultat["resultat"]["chi"], 1.0, places=6)
+
+    def test_chi_valeurs_connues_courbe_b(self):
+        resultat = flambement_ec3(self.abaque, {"lambda_barre": 1.0, "courbe": "b"})
+        self.assertAlmostEqual(resultat["resultat"]["chi"], 0.597, places=3)
+        self.assertEqual(resultat["resultat"]["alpha"], 0.34)
+
+    def test_courbe_plus_defavorable_donne_un_chi_plus_bas(self):
+        chi_a0 = flambement_ec3(self.abaque, {"lambda_barre": 1.5, "courbe": "a0"})["resultat"]["chi"]
+        chi_d = flambement_ec3(self.abaque, {"lambda_barre": 1.5, "courbe": "d"})["resultat"]["chi"]
+        self.assertGreater(chi_a0, chi_d)
+
+    def test_courbe_inconnue_leve_une_erreur(self):
+        with self.assertRaises(ValeurHorsPlage):
+            flambement_ec3(self.abaque, {"lambda_barre": 1.0, "courbe": "z"})
+
+    def test_lambda_negatif_leve_une_erreur(self):
+        with self.assertRaises(ValeurHorsPlage):
+            flambement_ec3(self.abaque, {"lambda_barre": -1, "courbe": "b"})
+
+    def test_chi_ne_depasse_jamais_1(self):
+        resultat = flambement_ec3(self.abaque, {"lambda_barre": 0.05, "courbe": "a0"})
+        self.assertLessEqual(resultat["resultat"]["chi"], 1.0)
+
+
+class ExecuterDispatchTests(APITestCase):
+    def test_valeur_derivee_fait_une_recherche_par_cle(self):
+        categorie = Categorie.objects.create(nom="Béton armé test", slug="beton-arme-test")
+        abaque = Abaque.objects.create(
+            categorie=categorie,
+            nom="Classes de béton EC2 (test)",
+            slug="classes-beton-ec2-test",
+            type_interaction=Abaque.TypeInteraction.VALEUR_DERIVEE,
+        )
+        AbaqueDonnee.objects.create(abaque=abaque, cle="C25/30", valeurs={"fck": 25, "fctm": 2.6})
+
+        resultat = executer(abaque, {"cle": "C25/30"})
+
+        self.assertEqual(resultat["resultat"], {"fck": 25, "fctm": 2.6})
+
+    def test_consultation_ne_propose_pas_de_calcul(self):
+        categorie = Categorie.objects.create(nom="Bois test", slug="bois-test")
+        abaque = Abaque.objects.create(
+            categorie=categorie,
+            nom="Classes de bois EN 338 (test)",
+            slug="classes-bois-test",
+            type_interaction=Abaque.TypeInteraction.CONSULTATION,
+        )
+        with self.assertRaises(ValeurHorsPlage):
+            executer(abaque, {})
+
+
+class AbaqueDonneeEndpointTests(APITestCase):
+    def setUp(self):
+        self.admin = Utilisateur.objects.create_superuser(email="admin@example.com", password="motdepasse123")
+        self.abaque = creer_abaque()
+        self.donnee = AbaqueDonnee.objects.create(abaque=self.abaque, cle="20", valeurs={"phi": 20, "n_gamma": 10})
+
+    def test_liste_publique(self):
+        response = self.client.get(reverse("abaque-donnee-list-create", args=[self.abaque.slug]))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), 1)
+
+    def test_creation_refusee_a_un_anonyme(self):
+        response = self.client.post(
+            reverse("abaque-donnee-list-create", args=[self.abaque.slug]), {"cle": "30", "valeurs": {}}, format="json"
+        )
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_creation_par_un_admin(self):
+        self.client.force_authenticate(self.admin)
+        payload = {"cle": "30", "valeurs": {"phi": 30, "n_gamma": 20}}
+        response = self.client.post(
+            reverse("abaque-donnee-list-create", args=[self.abaque.slug]), payload, format="json"
+        )
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(self.abaque.donnees.count(), 2)
+
+    def test_delete_par_un_admin_est_une_suppression_logique(self):
+        self.client.force_authenticate(self.admin)
+        response = self.client.delete(
+            reverse("abaque-donnee-detail", args=[self.abaque.slug, self.donnee.id])
+        )
+        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
+        self.donnee.refresh_from_db()
+        self.assertFalse(self.donnee.est_actif)
+
+
+class CalculerEndpointTests(APITestCase):
+    def setUp(self):
+        self.abaque = creer_abaque()
+        AbaqueDonnee.objects.create(abaque=self.abaque, cle="20", valeurs={"phi": 20, "n_gamma": 10})
+        AbaqueDonnee.objects.create(abaque=self.abaque, cle="40", valeurs={"phi": 40, "n_gamma": 30})
+
+    def test_calcul_public_reussi(self):
+        response = self.client.post(reverse("abaque-calculer", args=[self.abaque.slug]), {"phi": 30}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIn("nq", response.data["resultat"])
+
+    def test_parametre_invalide_retourne_400_sans_planter(self):
+        response = self.client.post(reverse("abaque-calculer", args=[self.abaque.slug]), {}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("detail", response.data)

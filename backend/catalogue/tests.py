@@ -10,14 +10,16 @@ Utilisateur = get_user_model()
 
 
 def creer_categorie(**kwargs):
-    kwargs.setdefault("nom", "Béton armé")
-    kwargs.setdefault("slug", "beton-arme")
+    # Slugs distincts de toute donnée seedée par migration (calcul
+    # 0002/0003) pour ne jamais entrer en collision avec elle.
+    kwargs.setdefault("nom", "Catégorie test")
+    kwargs.setdefault("slug", "categorie-test")
     return Categorie.objects.create(**kwargs)
 
 
 def creer_abaque(categorie, **kwargs):
-    kwargs.setdefault("nom", "Flambement EC3")
-    kwargs.setdefault("slug", "flambement-ec3")
+    kwargs.setdefault("nom", "Abaque test")
+    kwargs.setdefault("slug", "abaque-test")
     kwargs.setdefault("type_interaction", Abaque.TypeInteraction.INTERPOLATION)
     return Abaque.objects.create(categorie=categorie, **kwargs)
 
@@ -38,7 +40,7 @@ class CategorieEndpointTests(APITestCase):
 
     def test_liste_publique_exclut_les_inactives(self):
         active = creer_categorie()
-        inactive = creer_categorie(nom="Bois", slug="bois")
+        inactive = creer_categorie(nom="Bois test", slug="bois-test")
         inactive.supprimer()
 
         response = self.client.get(reverse("categorie-list-create"))
@@ -59,7 +61,7 @@ class CategorieEndpointTests(APITestCase):
 
     def test_creation_autorisee_a_un_admin(self):
         self.client.force_authenticate(self.admin)
-        response = self.client.post(reverse("categorie-list-create"), {"nom": "Acier", "slug": "acier"})
+        response = self.client.post(reverse("categorie-list-create"), {"nom": "Verre", "slug": "verre"})
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
 
     def test_pas_de_retrieve_sur_le_detail(self):
@@ -94,24 +96,26 @@ class AbaqueEndpointTests(APITestCase):
     def test_liste_publique(self):
         response = self.client.get(reverse("abaque-list-create"))
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 1)
+        self.assertIn(self.abaque.slug, [a["slug"] for a in response.data])
 
     def test_filtre_q_sur_le_nom(self):
-        creer_abaque(self.categorie, nom="Terzaghi", slug="terzaghi")
+        # "Zanzibar" : terme sans rapport avec les noms d'abaques réels
+        # (seedés par migration), pour ne jamais matcher qu'une entrée.
+        creer_abaque(self.categorie, nom="Poutre Zanzibar", slug="poutre-zanzibar")
 
-        response = self.client.get(reverse("abaque-list-create"), {"q": "terza"})
+        response = self.client.get(reverse("abaque-list-create"), {"q": "zanzibar"})
 
         self.assertEqual(len(response.data), 1)
-        self.assertEqual(response.data[0]["slug"], "terzaghi")
+        self.assertEqual(response.data[0]["slug"], "poutre-zanzibar")
 
     def test_filtre_categorie(self):
-        autre_categorie = creer_categorie(nom="Bois", slug="bois")
-        creer_abaque(autre_categorie, nom="Classes de bois EN 338", slug="classes-bois")
+        autre_categorie = creer_categorie(nom="Bois test", slug="bois-test")
+        creer_abaque(autre_categorie, nom="Classes de bois EN 338 test", slug="classes-bois-test")
 
-        response = self.client.get(reverse("abaque-list-create"), {"categorie": "bois"})
+        response = self.client.get(reverse("abaque-list-create"), {"categorie": "bois-test"})
 
         self.assertEqual(len(response.data), 1)
-        self.assertEqual(response.data[0]["slug"], "classes-bois")
+        self.assertEqual(response.data[0]["slug"], "classes-bois-test")
 
     def test_detail_public_par_slug(self):
         response = self.client.get(reverse("abaque-detail", args=[self.abaque.slug]))
@@ -133,8 +137,8 @@ class AbaqueEndpointTests(APITestCase):
         self.client.force_authenticate(self.admin)
         payload = {
             "categorie": self.categorie.slug,
-            "nom": "Terzaghi",
-            "slug": "terzaghi",
+            "nom": "Nouvel abaque",
+            "slug": "nouvel-abaque",
             "type_interaction": Abaque.TypeInteraction.INTERPOLATION,
         }
         response = self.client.post(reverse("abaque-list-create"), payload)
