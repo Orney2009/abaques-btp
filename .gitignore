@@ -1,0 +1,16 @@
+# Backend (Django)
+backend/.venv/
+backend/__pycache__/
+backend/**/__pycache__/
+backend/**/*.pyc
+backend/db.sqlite3
+backend/staticfiles/
+backend/.env
+
+# Frontend (Vue/Vite) — node_modules/dist/*.local déjà couverts par frontend/.gitignore
+frontend/.env
+
+# Éditeurs / OS
+.vscode/
+.idea/
+.DS_Store

@@ -15,6 +15,34 @@ Projet interne, solo dev (Orlando). Voir la documentation de cadrage dans [`docs
 
 Django + DRF (backend), Vue.js (frontend), PostgreSQL, déploiement Fly.io.
 
+## Développement local
+
+**Backend**
+
+```bash
+cd backend
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+python manage.py migrate
+python manage.py runserver
+```
+
+Ou via Docker (backend + PostgreSQL) : `docker compose up --build` depuis la racine.
+
+**Frontend**
+
+```bash
+cd frontend
+npm install
+cp .env.example .env.local
+npm run dev
+```
+
+## Déploiement
+
+Fly.io, un `fly.toml` par service (`backend/fly.toml`, `frontend/fly.toml`) — voir DTS section 10. Secrets via `fly secrets set`, jamais commités.
+
 ## Statut
 
 En cours de développement — MVP visé pour le 30/09/2026. Voir le [planning](docs/Abaques-BTP-docs/Planning_Budget_Abaques-BTP_2026-09-10.md) pour le détail des lots et jalons.
