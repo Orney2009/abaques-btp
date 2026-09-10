@@ -9,6 +9,7 @@ from comptes.permissions import EstAdminOuLectureSeule
 from .formules import ValeurHorsPlage, executer
 from .models import AbaqueDonnee
 from .serializers import AbaqueDonneeSerializer
+from .signals import calcul_effectue
 
 
 class AbaqueDonneeListCreateView(generics.ListCreateAPIView):
@@ -48,9 +49,10 @@ class AbaqueDonneeDetailView(mixins.UpdateModelMixin, mixins.DestroyModelMixin, 
 class CalculerView(APIView):
     """POST /abaques/{slug}/calculer/ — DTS section 6.2.
 
-    L'enregistrement automatique dans l'historique pour un utilisateur
-    connecté est branché en L04 (le modèle HistoriqueConsultation n'existe
-    pas encore à ce stade).
+    Émet calcul_effectue après un calcul réussi ; c'est historique (L04)
+    qui écoute ce signal pour journaliser la consultation, pas cette vue
+    qui connaît historique (DTS/architecture — calcul ne dépend jamais de
+    historique).
     """
 
     permission_classes = (permissions.AllowAny,)
@@ -61,4 +63,8 @@ class CalculerView(APIView):
             resultat = executer(abaque, request.data)
         except ValeurHorsPlage as erreur:
             return Response({"detail": str(erreur)}, status=status.HTTP_400_BAD_REQUEST)
+
+        utilisateur = request.user if request.user.is_authenticated else None
+        calcul_effectue.send(sender=self.__class__, abaque=abaque, utilisateur=utilisateur)
+
         return Response(resultat)
