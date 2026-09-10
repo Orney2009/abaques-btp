@@ -1,3 +1,64 @@
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404
+from rest_framework import generics, mixins, permissions, status
+from rest_framework.response import Response
+from rest_framework.views import APIView
 
-# Create your views here.
+from catalogue.models import Abaque
+from comptes.permissions import EstAdminOuLectureSeule
+
+from .formules import ValeurHorsPlage, executer
+from .models import AbaqueDonnee
+from .serializers import AbaqueDonneeSerializer
+
+
+class AbaqueDonneeListCreateView(generics.ListCreateAPIView):
+    serializer_class = AbaqueDonneeSerializer
+    permission_classes = (EstAdminOuLectureSeule,)
+
+    def get_queryset(self):
+        return AbaqueDonnee.objects.filter(abaque__slug=self.kwargs["slug"])
+
+    def perform_create(self, serializer):
+        abaque = get_object_or_404(Abaque, slug=self.kwargs["slug"])
+        serializer.save(abaque=abaque)
+
+
+class AbaqueDonneeDetailView(mixins.UpdateModelMixin, mixins.DestroyModelMixin, generics.GenericAPIView):
+    """Pas de retrieve/PUT isolé : DTS section 6.2 ne liste que
+    POST (sur la liste)/PATCH/DELETE pour gérer les valeurs de référence."""
+
+    serializer_class = AbaqueDonneeSerializer
+    permission_classes = (EstAdminOuLectureSeule,)
+    lookup_url_kwarg = "donnee_id"
+    http_method_names = ["patch", "delete", "options"]
+
+    def get_queryset(self):
+        return AbaqueDonnee.objects.filter(abaque__slug=self.kwargs["slug"])
+
+    def patch(self, request, *args, **kwargs):
+        return self.partial_update(request, *args, **kwargs)
+
+    def delete(self, request, *args, **kwargs):
+        return self.destroy(request, *args, **kwargs)
+
+    def perform_destroy(self, instance):
+        instance.supprimer()
+
+
+class CalculerView(APIView):
+    """POST /abaques/{slug}/calculer/ — DTS section 6.2.
+
+    L'enregistrement automatique dans l'historique pour un utilisateur
+    connecté est branché en L04 (le modèle HistoriqueConsultation n'existe
+    pas encore à ce stade).
+    """
+
+    permission_classes = (permissions.AllowAny,)
+
+    def post(self, request, slug):
+        abaque = get_object_or_404(Abaque, slug=slug)
+        try:
+            resultat = executer(abaque, request.data)
+        except ValeurHorsPlage as erreur:
+            return Response({"detail": str(erreur)}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(resultat)

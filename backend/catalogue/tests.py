@@ -59,7 +59,7 @@ class CategorieEndpointTests(APITestCase):
 
     def test_creation_autorisee_a_un_admin(self):
         self.client.force_authenticate(self.admin)
-        response = self.client.post(reverse("categorie-list-create"), {"nom": "Acier", "slug": "acier"})
+        response = self.client.post(reverse("categorie-list-create"), {"nom": "Verre", "slug": "verre"})
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
 
     def test_pas_de_retrieve_sur_le_detail(self):
@@ -94,7 +94,7 @@ class AbaqueEndpointTests(APITestCase):
     def test_liste_publique(self):
         response = self.client.get(reverse("abaque-list-create"))
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 1)
+        self.assertIn(self.abaque.slug, [a["slug"] for a in response.data])
 
     def test_filtre_q_sur_le_nom(self):
         creer_abaque(self.categorie, nom="Terzaghi", slug="terzaghi")

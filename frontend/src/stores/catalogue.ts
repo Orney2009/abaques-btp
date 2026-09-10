@@ -31,9 +31,12 @@ interface RechercheAbaques {
 export const useCatalogueStore = defineStore('catalogue', () => {
   const categories = ref<Categorie[]>([])
   const abaques = ref<Abaque[]>([])
+  const abaqueCourant = ref<Abaque | null>(null)
   const chargementCategories = ref(false)
   const chargementAbaques = ref(false)
+  const chargementAbaqueCourant = ref(false)
   const erreur = ref('')
+  const erreurAbaqueCourant = ref('')
 
   async function chargerCategories() {
     chargementCategories.value = true
@@ -58,13 +61,31 @@ export const useCatalogueStore = defineStore('catalogue', () => {
     }
   }
 
+  async function recupererAbaque(slug: string) {
+    chargementAbaqueCourant.value = true
+    erreurAbaqueCourant.value = ''
+    abaqueCourant.value = null
+    try {
+      const { data } = await api.get<Abaque>(`/abaques/${slug}/`)
+      abaqueCourant.value = data
+    } catch {
+      erreurAbaqueCourant.value = "Cet abaque n'existe pas ou n'est plus disponible."
+    } finally {
+      chargementAbaqueCourant.value = false
+    }
+  }
+
   return {
     categories,
     abaques,
+    abaqueCourant,
     chargementCategories,
     chargementAbaques,
+    chargementAbaqueCourant,
     erreur,
+    erreurAbaqueCourant,
     chargerCategories,
     rechercherAbaques,
+    recupererAbaque,
   }
 })
