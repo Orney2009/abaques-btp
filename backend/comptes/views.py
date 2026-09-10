@@ -1,8 +1,8 @@
 from rest_framework import generics, permissions
 from rest_framework.throttling import ScopedRateThrottle
-from rest_framework_simplejwt.views import TokenObtainPairView
+from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
-from .serializers import InscriptionSerializer
+from .serializers import InscriptionSerializer, RafraichissementSerializer
 
 
 class InscriptionView(generics.CreateAPIView):
@@ -17,3 +17,9 @@ class ConnexionView(TokenObtainPairView):
 
     throttle_classes = (ScopedRateThrottle,)
     throttle_scope = "auth-token"
+
+
+class RafraichissementView(TokenRefreshView):
+    """POST /auth/token/refresh/ — cf. RafraichissementSerializer."""
+
+    serializer_class = RafraichissementSerializer
