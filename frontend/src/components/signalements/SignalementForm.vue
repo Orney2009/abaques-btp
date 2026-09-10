@@ -20,20 +20,54 @@ function reouvrir() {
 </script>
 
 <template>
-  <section>
-    <button v-if="!ouvert" type="button" @click="ouvert = true">Vous ne trouvez pas votre abaque ?</button>
+  <section class="signalement">
+    <button v-if="!ouvert" type="button" class="btn-link signalement__toggle" @click="ouvert = true">
+      Vous ne trouvez pas votre abaque ?
+    </button>
 
-    <template v-else>
-      <p v-if="signalements.envoye">
-        Merci, votre signalement a été transmis.
-        <button type="button" @click="reouvrir">Signaler autre chose</button>
-      </p>
-      <form v-else @submit.prevent="soumettre">
-        <label for="signalement-message">Quel abaque manque-t-il ?</label>
-        <textarea id="signalement-message" v-model="message" required rows="3"></textarea>
-        <p v-if="signalements.erreur" role="alert">{{ signalements.erreur }}</p>
-        <button type="submit" :disabled="signalements.envoi">Envoyer</button>
+    <div v-else class="card signalement__card">
+      <template v-if="signalements.envoye">
+        <p>Merci, votre signalement a été transmis.</p>
+        <button type="button" class="btn-link" @click="reouvrir">Signaler autre chose</button>
+      </template>
+      <form v-else class="signalement__form" @submit.prevent="soumettre">
+        <div class="field">
+          <label class="field-label" for="signalement-message">Quel abaque manque-t-il ?</label>
+          <textarea
+            id="signalement-message"
+            v-model="message"
+            class="input"
+            required
+            rows="3"
+            placeholder="Décris l'abaque, sa norme, ou d'où tu le connais…"
+          ></textarea>
+        </div>
+        <p v-if="signalements.erreur" role="alert" class="alert">{{ signalements.erreur }}</p>
+        <button type="submit" class="btn btn-primary" :disabled="signalements.envoi">Envoyer</button>
       </form>
-    </template>
+    </div>
   </section>
 </template>
+
+<style scoped>
+.signalement {
+  margin-top: 18px;
+}
+
+.signalement__toggle {
+  font-size: 13.5px;
+}
+
+.signalement__card {
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.signalement__form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+</style>
