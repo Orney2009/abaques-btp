@@ -12,9 +12,11 @@ Utilisateur = get_user_model()
 
 
 def creer_abaque(**kwargs):
-    categorie, _ = Categorie.objects.get_or_create(slug="sols", defaults={"nom": "Sols"})
-    kwargs.setdefault("nom", "Capacité portante Terzaghi")
-    kwargs.setdefault("slug", "terzaghi")
+    # Slugs/noms distincts des données réelles seedées par migration
+    # (calcul 0002/0003) pour ne jamais entrer en collision avec elles.
+    categorie, _ = Categorie.objects.get_or_create(slug="sols-test", defaults={"nom": "Sols test"})
+    kwargs.setdefault("nom", "Capacité portante Terzaghi (test)")
+    kwargs.setdefault("slug", "terzaghi-test")
     kwargs.setdefault("type_interaction", Abaque.TypeInteraction.INTERPOLATION)
     kwargs.setdefault("slug_calcul", "terzaghi")
     return Abaque.objects.create(categorie=categorie, **kwargs)
@@ -56,7 +58,7 @@ class TerzaghiFormuleTests(APITestCase):
             terzaghi(self.abaque, {})
 
     def test_table_vide_leve_une_erreur(self):
-        abaque_sans_donnees = creer_abaque(slug="terzaghi-2", nom="Terzaghi 2")
+        abaque_sans_donnees = creer_abaque(slug="terzaghi-test-2", nom="Terzaghi test 2")
         with self.assertRaises(ValeurHorsPlage):
             terzaghi(abaque_sans_donnees, {"phi": 20})
 
@@ -69,7 +71,7 @@ class TerzaghiFormuleTests(APITestCase):
 
 class FlambementEc3FormuleTests(APITestCase):
     def setUp(self):
-        self.abaque = creer_abaque(slug="flambement-ec3", nom="Flambement EC3", slug_calcul="flambement_ec3")
+        self.abaque = creer_abaque(slug="flambement-ec3-test", nom="Flambement EC3 (test)", slug_calcul="flambement_ec3")
 
     def test_chi_vaut_1_a_lambda_0_2(self):
         resultat = flambement_ec3(self.abaque, {"lambda_barre": 0.2, "courbe": "b"})
@@ -100,11 +102,11 @@ class FlambementEc3FormuleTests(APITestCase):
 
 class ExecuterDispatchTests(APITestCase):
     def test_valeur_derivee_fait_une_recherche_par_cle(self):
-        categorie = Categorie.objects.create(nom="Béton armé", slug="beton-arme")
+        categorie = Categorie.objects.create(nom="Béton armé test", slug="beton-arme-test")
         abaque = Abaque.objects.create(
             categorie=categorie,
-            nom="Classes de béton EC2",
-            slug="classes-beton-ec2",
+            nom="Classes de béton EC2 (test)",
+            slug="classes-beton-ec2-test",
             type_interaction=Abaque.TypeInteraction.VALEUR_DERIVEE,
         )
         AbaqueDonnee.objects.create(abaque=abaque, cle="C25/30", valeurs={"fck": 25, "fctm": 2.6})
@@ -114,11 +116,11 @@ class ExecuterDispatchTests(APITestCase):
         self.assertEqual(resultat["resultat"], {"fck": 25, "fctm": 2.6})
 
     def test_consultation_ne_propose_pas_de_calcul(self):
-        categorie = Categorie.objects.create(nom="Bois", slug="bois")
+        categorie = Categorie.objects.create(nom="Bois test", slug="bois-test")
         abaque = Abaque.objects.create(
             categorie=categorie,
-            nom="Classes de bois EN 338",
-            slug="classes-bois",
+            nom="Classes de bois EN 338 (test)",
+            slug="classes-bois-test",
             type_interaction=Abaque.TypeInteraction.CONSULTATION,
         )
         with self.assertRaises(ValeurHorsPlage):
