@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useCatalogueStore } from '@/stores/catalogue'
 import AbaqueFiltres from '@/components/catalogue/AbaqueFiltres.vue'
 import AbaqueCarte from '@/components/catalogue/AbaqueCarte.vue'
+import SignalementForm from '@/components/signalements/SignalementForm.vue'
 
 const catalogue = useCatalogueStore()
 const route = useRoute()
@@ -43,5 +44,7 @@ watch(() => route.query, rechercher, { immediate: true })
     <ul v-else>
       <AbaqueCarte v-for="abaque in catalogue.abaques" :key="abaque.id" :abaque="abaque" />
     </ul>
+
+    <SignalementForm />
   </main>
 </template>
