@@ -1,9 +1,9 @@
 """URL configuration — voir DTS section 6 pour la liste complète des endpoints.
 
-Les routes par ressource (historique, signalements) sont ajoutées lot par
-lot (L04-L05) ; ce fichier porte l'admin, le préfixe /api/v1/ commun,
-l'endpoint de santé utilisé pour vérifier le déploiement, /api/v1/auth/
-(L01), categories/abaques (L02) et donnees/calculer (L03).
+Les routes par ressource sont ajoutées lot par lot ; ce fichier porte
+l'admin, le préfixe /api/v1/ commun, l'endpoint de santé utilisé pour
+vérifier le déploiement, /api/v1/auth/ (L01), categories/abaques (L02),
+donnees/calculer (L03) et historique (L04). Reste : signalements (L05).
 """
 
 from django.contrib import admin
@@ -21,5 +21,6 @@ urlpatterns = [
     path("api/v1/auth/", include("comptes.urls")),
     path("api/v1/", include("catalogue.urls")),
     path("api/v1/", include("calcul.urls")),
-    # api/v1/historique/, api/v1/signalements/ : ajoutés lot par lot (L04-L05).
+    path("api/v1/", include("historique.urls")),
+    # api/v1/signalements/ : ajouté en L05.
 ]
