@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
 const auth = useAuthStore()
@@ -26,25 +26,113 @@ async function soumettre() {
 </script>
 
 <template>
-  <main>
-    <h1>Connexion</h1>
-    <form @submit.prevent="soumettre">
-      <p>
-        <label for="email">Email</label>
-        <input id="email" v-model="email" type="email" autocomplete="email" required />
+  <main class="auth-page">
+    <div class="auth-card">
+      <div class="auth-card__intro">
+        <h1 class="auth-card__title">Content de te revoir</h1>
+        <p class="auth-card__subtitle">Connecte-toi pour retrouver ton historique de consultation.</p>
+      </div>
+
+      <form class="auth-card__form" @submit.prevent="soumettre">
+        <div class="field">
+          <label class="field-label" for="email">Email</label>
+          <input
+            id="email"
+            v-model="email"
+            class="input"
+            type="email"
+            autocomplete="email"
+            placeholder="toi@exemple.com"
+            required
+          />
+        </div>
+        <div class="field">
+          <label class="field-label" for="password">Mot de passe</label>
+          <input
+            id="password"
+            v-model="password"
+            class="input"
+            type="password"
+            autocomplete="current-password"
+            placeholder="••••••••"
+            required
+          />
+        </div>
+
+        <p v-if="erreur" role="alert" class="alert">{{ erreur }}</p>
+
+        <button type="submit" class="btn btn-primary btn-block" :disabled="enCours">Se connecter</button>
+      </form>
+
+      <p class="auth-card__switch">
+        Pas encore de compte ? <RouterLink to="/inscription">S'inscrire</RouterLink>
       </p>
-      <p>
-        <label for="password">Mot de passe</label>
-        <input
-          id="password"
-          v-model="password"
-          type="password"
-          autocomplete="current-password"
-          required
-        />
+      <p class="auth-card__note">
+        Compte optionnel — la consultation et le calcul restent libres sans compte.
       </p>
-      <p v-if="erreur" role="alert">{{ erreur }}</p>
-      <button type="submit" :disabled="enCours">Se connecter</button>
-    </form>
+    </div>
   </main>
 </template>
+
+<style scoped>
+.auth-page {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.auth-card {
+  width: 420px;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  background: var(--color-surface);
+  border-radius: 24px;
+  padding: 40px 36px;
+  box-shadow: var(--shadow-card-lg);
+}
+
+.auth-card__intro {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: center;
+}
+
+.auth-card__title {
+  font-size: 23px;
+}
+
+.auth-card__subtitle {
+  font-size: 14px;
+  color: var(--color-text-muted);
+  line-height: 1.5;
+}
+
+.auth-card__form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.auth-card__switch {
+  text-align: center;
+  font-size: 13.5px;
+  color: var(--color-text-muted);
+}
+
+.auth-card__switch a {
+  font-weight: 600;
+}
+
+.auth-card__note {
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--color-text-faint-2);
+  border-top: 1px solid var(--color-border-soft);
+  padding-top: 16px;
+}
+</style>
