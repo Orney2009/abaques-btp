@@ -131,8 +131,15 @@ class ErreurHorsDrfTests(APITestCase):
         self.assertTrue(erreur["message"])
         self.assertEqual(erreur["details"], {})
 
+    def test_url_inconnue_sous_api_deployee_dans_un_sous_chemin(self):
+        response = self.client.get("/api/v1/n-existe-pas/", SCRIPT_NAME="/abaques-btp")
+
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+        self.assertEqual(response.json()["error"]["code"], "not_found")
+
     def test_requete_rejetee_avant_la_vue(self):
-        response = self.client.get(reverse("categorie-list-create"), HTTP_HOST="hote-inconnu.example")
+        with self.assertLogs("django.security.DisallowedHost", "ERROR"):
+            response = self.client.get(reverse("categorie-list-create"), HTTP_HOST="hote-inconnu.example")
 
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         erreur = response.json()["error"]
