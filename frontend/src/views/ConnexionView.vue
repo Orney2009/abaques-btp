@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
+import { isAxiosError } from 'axios'
+import { messageErreurApi } from '@/services/erreurs'
 import { useAuthStore } from '@/stores/auth'
 
 const auth = useAuthStore()
@@ -17,8 +19,11 @@ async function soumettre() {
   try {
     await auth.connexion(email.value, password.value)
     router.push('/')
-  } catch {
-    erreur.value = 'Email ou mot de passe incorrect.'
+  } catch (err) {
+    erreur.value =
+      isAxiosError(err) && err.response?.status === 401
+        ? 'Email ou mot de passe incorrect.'
+        : messageErreurApi(err, 'Connexion impossible pour le moment.')
   } finally {
     enCours.value = false
   }
