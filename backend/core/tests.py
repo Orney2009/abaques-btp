@@ -6,11 +6,23 @@ from rest_framework import status
 from rest_framework.exceptions import ValidationError
 from rest_framework.test import APITestCase
 
-from calcul.tests import creer_abaque
+from catalogue.models import Abaque, Categorie
 
 from .exceptions import MESSAGE_VALIDATION, gestionnaire_exceptions
 
 Utilisateur = get_user_model()
+
+
+def creer_abaque_terzaghi():
+    # Slugs distincts des abaques seedés par migration (calcul 0002/0003).
+    categorie, _ = Categorie.objects.get_or_create(slug="sols-test-core", defaults={"nom": "Sols test core"})
+    return Abaque.objects.create(
+        categorie=categorie,
+        nom="Terzaghi (test core)",
+        slug="terzaghi-test-core",
+        type_interaction=Abaque.TypeInteraction.INTERPOLATION,
+        slug_calcul="terzaghi",
+    )
 
 
 class EnveloppeErreurTests(APITestCase):
@@ -98,7 +110,7 @@ class EnveloppeErreurTests(APITestCase):
         self.assertEnveloppe(response, status.HTTP_429_TOO_MANY_REQUESTS, "throttled")
 
     def test_calcul_impossible_garde_le_message_de_la_formule(self):
-        abaque = creer_abaque()
+        abaque = creer_abaque_terzaghi()
 
         response = self.client.post(reverse("abaque-calculer", args=[abaque.slug]), {"phi": 95}, format="json")
 
