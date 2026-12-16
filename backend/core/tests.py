@@ -53,6 +53,28 @@ class EnveloppeErreurTests(APITestCase):
 
         self.assertEnveloppe(response, status.HTTP_401_UNAUTHORIZED, "token_not_valid")
 
+    def test_refresh_token_invalide(self):
+        response = self.client.post(reverse("token-refresh"), {"refresh": "nimportequoi"}, format="json")
+
+        self.assertEnveloppe(response, status.HTTP_401_UNAUTHORIZED, "token_not_valid")
+
+    def test_identifiants_incorrects(self):
+        response = self.client.post(
+            reverse("token-obtain-pair"), {"email": "inconnu@example.com", "password": "mauvais"}, format="json"
+        )
+
+        self.assertEnveloppe(response, status.HTTP_401_UNAUTHORIZED, "authentication_failed")
+
+    def test_methode_non_autorisee(self):
+        response = self.client.get(reverse("auth-register"))
+
+        self.assertEnveloppe(response, status.HTTP_405_METHOD_NOT_ALLOWED, "method_not_allowed")
+
+    def test_json_mal_forme(self):
+        response = self.client.post(reverse("auth-register"), "{pas du json", content_type="application/json")
+
+        self.assertEnveloppe(response, status.HTTP_400_BAD_REQUEST, "parse_error")
+
     def test_ressource_introuvable(self):
         response = self.client.get(reverse("abaque-detail", args=["n-existe-pas"]))
 
