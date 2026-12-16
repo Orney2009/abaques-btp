@@ -1,5 +1,6 @@
 from django.shortcuts import get_object_or_404
 from rest_framework import generics, mixins, permissions, status
+from rest_framework.exceptions import APIException
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -46,6 +47,12 @@ class AbaqueDonneeDetailView(mixins.UpdateModelMixin, mixins.DestroyModelMixin, 
         instance.supprimer()
 
 
+class CalculImpossible(APIException):
+    status_code = status.HTTP_400_BAD_REQUEST
+    default_code = "calcul_impossible"
+    default_detail = "Le calcul est impossible avec ces paramètres."
+
+
 class CalculerView(APIView):
     """POST /abaques/{slug}/calculer/ — DTS section 6.2.
 
@@ -62,7 +69,7 @@ class CalculerView(APIView):
         try:
             resultat = executer(abaque, request.data)
         except ValeurHorsPlage as erreur:
-            return Response({"detail": str(erreur)}, status=status.HTTP_400_BAD_REQUEST)
+            raise CalculImpossible(str(erreur)) from erreur
 
         utilisateur = request.user if request.user.is_authenticated else None
         calcul_effectue.send(sender=self.__class__, abaque=abaque, utilisateur=utilisateur)

@@ -177,4 +177,4 @@ class CalculerEndpointTests(APITestCase):
     def test_parametre_invalide_retourne_400_sans_planter(self):
         response = self.client.post(reverse("abaque-calculer", args=[self.abaque.slug]), {}, format="json")
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertIn("detail", response.data)
+        self.assertEqual(response.data["error"]["code"], "calcul_impossible")

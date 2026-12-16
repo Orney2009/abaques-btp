@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
-import { isAxiosError } from 'axios'
+import { messagesErreurApi } from '@/services/erreurs'
 import { useAuthStore } from '@/stores/auth'
 
 const auth = useAuthStore()
@@ -12,11 +12,6 @@ const password = ref('')
 const confirmation = ref('')
 const erreurs = ref<string[]>([])
 const enCours = ref(false)
-
-function extraireErreurs(donnees: unknown): string[] {
-  if (!donnees || typeof donnees !== 'object') return ['Une erreur est survenue.']
-  return Object.values(donnees as Record<string, string[]>).flat()
-}
 
 async function soumettre() {
   erreurs.value = []
@@ -29,9 +24,7 @@ async function soumettre() {
     await auth.inscription(email.value, password.value)
     router.push('/')
   } catch (err) {
-    erreurs.value = isAxiosError(err) && err.response
-      ? extraireErreurs(err.response.data)
-      : ['Une erreur est survenue.']
+    erreurs.value = messagesErreurApi(err, 'Une erreur est survenue.')
   } finally {
     enCours.value = false
   }
