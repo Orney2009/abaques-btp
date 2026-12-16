@@ -25,10 +25,8 @@ def creer_abaque_terzaghi():
     )
 
 
+# DTS §6.1 : toute erreur de l'API a la forme { "error": { "code", "message", "details" } }.
 class EnveloppeErreurTests(APITestCase):
-    """DTS §6.1 : toute erreur de l'API a la forme
-    { "error": { "code", "message", "details" } }."""
-
     # Le throttling de /auth/token/ compte les essais dans le cache : sans
     # remise à zéro, un test hériterait des essais d'un autre.
     def setUp(self):
