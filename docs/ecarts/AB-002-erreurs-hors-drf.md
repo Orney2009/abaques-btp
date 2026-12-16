@@ -6,7 +6,7 @@
 - Réf. DTS : § 6.1
 - Type : Lacune
 - Niveau : N2
-- Statut : Tranché
+- Statut : Clos
 - Déclencheur : aucun
 
 ## Contexte
@@ -23,9 +23,9 @@ A : peu de code, et le contrat devient vrai pour tout `/api/`.
 Option A, retenue par Orlando le 2026-12-16.
 
 ## Propagation
-- [ ] Code fait
+- [x] Code fait : `backend/core/views.py` (`page_introuvable`, `requete_invalide`), `backend/config/urls.py` (`handler404`, `handler400`)
 - [x] Documentation portée : N/A, la DTS décrit déjà ce comportement
-- [ ] Test qui fige la décision
+- [x] Test qui fige la décision : `backend/core/tests.py::ErreurHorsDrfTests`
 - [x] CONTEXT.md : N/A
 - [x] ADR : N/A
 - [x] docs/API.md : N/A, le fichier n'existe pas encore

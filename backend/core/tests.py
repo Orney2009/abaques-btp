@@ -119,6 +119,33 @@ class EnveloppeErreurTests(APITestCase):
         self.assertIn("φ'", erreur["message"])
 
 
+class ErreurHorsDrfTests(APITestCase):
+    # AB-002 : erreurs levées par Django avant toute vue DRF.
+
+    def test_url_inconnue_sous_api(self):
+        response = self.client.get("/api/v1/n-existe-pas/")
+
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+        erreur = response.json()["error"]
+        self.assertEqual(erreur["code"], "not_found")
+        self.assertTrue(erreur["message"])
+        self.assertEqual(erreur["details"], {})
+
+    def test_requete_rejetee_avant_la_vue(self):
+        response = self.client.get(reverse("categorie-list-create"), HTTP_HOST="hote-inconnu.example")
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        erreur = response.json()["error"]
+        self.assertEqual(erreur["code"], "bad_request")
+        self.assertTrue(erreur["message"])
+
+    def test_hors_api_la_page_django_est_conservee(self):
+        response = self.client.get("/n-existe-pas/")
+
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+        self.assertNotIn("application/json", response["Content-Type"])
+
+
 class ValidationSansChampTests(TestCase):
     # Aucune vue du projet ne lève encore de ValidationError sous forme de
     # liste : le cas passe par le handler exporté, pas par un endpoint.
