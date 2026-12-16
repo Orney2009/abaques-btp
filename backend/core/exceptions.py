@@ -33,7 +33,12 @@ def _enveloppe(exc, donnees):
     if isinstance(exc, exceptions.ValidationError):
         if isinstance(donnees, dict):
             return {"code": "validation_error", "message": MESSAGE_VALIDATION, "details": donnees}
-        return {"code": "validation_error", "message": " ".join(map(str, donnees)), "details": {}}
+        if donnees and all(isinstance(message, str) and message for message in donnees):
+            return {"code": "validation_error", "message": " ".join(donnees), "details": {}}
+        # Liste vide, ou une erreur par objet (serializer many=True) : pas de
+        # message lisible à en tirer, la liste brute part dans details.
+        details = {"non_field_errors": donnees} if donnees else {}
+        return {"code": "validation_error", "message": MESSAGE_VALIDATION, "details": details}
 
     if not isinstance(donnees, dict):
         donnees = {"detail": donnees}

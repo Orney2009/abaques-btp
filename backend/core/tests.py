@@ -1,10 +1,14 @@
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
+from django.test import TestCase
 from django.urls import reverse
 from rest_framework import status
+from rest_framework.exceptions import ValidationError
 from rest_framework.test import APITestCase
 
 from calcul.tests import creer_abaque
+
+from .exceptions import MESSAGE_VALIDATION, gestionnaire_exceptions
 
 Utilisateur = get_user_model()
 
@@ -78,3 +82,31 @@ class EnveloppeErreurTests(APITestCase):
 
         erreur = self.assertEnveloppe(response, status.HTTP_400_BAD_REQUEST, "calcul_impossible")
         self.assertIn("φ'", erreur["message"])
+
+
+class ValidationSansChampTests(TestCase):
+    # Aucune vue du projet ne lève encore de ValidationError sous forme de
+    # liste : le cas passe par le handler exporté, pas par un endpoint.
+
+    def enveloppe(self, exc):
+        return gestionnaire_exceptions(exc, {}).data["error"]
+
+    def test_liste_de_messages(self):
+        erreur = self.enveloppe(ValidationError(["Plage invalide.", "Unité inconnue."]))
+
+        self.assertEqual(erreur["code"], "validation_error")
+        self.assertEqual(erreur["message"], "Plage invalide. Unité inconnue.")
+        self.assertEqual(erreur["details"], {})
+
+    def test_liste_vide_garde_un_message(self):
+        erreur = self.enveloppe(ValidationError([]))
+
+        self.assertEqual(erreur["message"], MESSAGE_VALIDATION)
+
+    def test_liste_d_objets_many_true(self):
+        erreurs = [{}, {"email": ["Saisissez une adresse e-mail valide."]}]
+
+        erreur = self.enveloppe(ValidationError(erreurs))
+
+        self.assertEqual(erreur["message"], MESSAGE_VALIDATION)
+        self.assertEqual(erreur["details"], {"non_field_errors": erreurs})
