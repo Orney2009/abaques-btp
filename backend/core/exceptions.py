@@ -3,6 +3,7 @@ from django.http import Http404
 from rest_framework import exceptions
 from rest_framework.views import exception_handler
 
+CODE_VALIDATION = "validation_error"
 MESSAGE_VALIDATION = "Les données envoyées sont invalides."
 
 
@@ -32,13 +33,13 @@ def _equivalent_drf(exc):
 def _enveloppe(exc, donnees):
     if isinstance(exc, exceptions.ValidationError):
         if isinstance(donnees, dict):
-            return {"code": "validation_error", "message": MESSAGE_VALIDATION, "details": donnees}
+            return {"code": CODE_VALIDATION, "message": MESSAGE_VALIDATION, "details": donnees}
         if donnees and all(isinstance(message, str) and message for message in donnees):
-            return {"code": "validation_error", "message": " ".join(donnees), "details": {}}
+            return {"code": CODE_VALIDATION, "message": " ".join(donnees), "details": {}}
         # Liste vide, ou une erreur par objet (serializer many=True) : pas de
         # message lisible à en tirer, la liste brute part dans details.
         details = {"non_field_errors": donnees} if donnees else {}
-        return {"code": "validation_error", "message": MESSAGE_VALIDATION, "details": details}
+        return {"code": CODE_VALIDATION, "message": MESSAGE_VALIDATION, "details": details}
 
     if not isinstance(donnees, dict):
         donnees = {"detail": donnees}
