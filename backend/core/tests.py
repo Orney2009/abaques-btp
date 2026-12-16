@@ -1,3 +1,80 @@
-from django.test import TestCase
+from django.contrib.auth import get_user_model
+from django.core.cache import cache
+from django.urls import reverse
+from rest_framework import status
+from rest_framework.test import APITestCase
 
-# Create your tests here.
+from calcul.tests import creer_abaque
+
+Utilisateur = get_user_model()
+
+
+class EnveloppeErreurTests(APITestCase):
+    """DTS §6.1 : toute erreur de l'API a la forme
+    { "error": { "code", "message", "details" } }."""
+
+    def setUp(self):
+        cache.clear()
+
+    def tearDown(self):
+        cache.clear()
+
+    def assertEnveloppe(self, response, statut, code):
+        self.assertEqual(response.status_code, statut)
+        self.assertEqual(set(response.data), {"error"})
+        erreur = response.data["error"]
+        self.assertEqual(set(erreur), {"code", "message", "details"})
+        self.assertEqual(erreur["code"], code)
+        self.assertIsInstance(erreur["message"], str)
+        self.assertTrue(erreur["message"])
+        self.assertIsInstance(erreur["details"], dict)
+        return erreur
+
+    def test_validation_donne_les_erreurs_par_champ_dans_details(self):
+        response = self.client.post(reverse("auth-register"), {"email": "pas-un-email"}, format="json")
+
+        erreur = self.assertEnveloppe(response, status.HTTP_400_BAD_REQUEST, "validation_error")
+        self.assertIn("email", erreur["details"])
+        self.assertIn("password", erreur["details"])
+
+    def test_route_protegee_sans_token(self):
+        response = self.client.get(reverse("historique-list"))
+
+        self.assertEnveloppe(response, status.HTTP_401_UNAUTHORIZED, "not_authenticated")
+
+    def test_token_invalide(self):
+        self.client.credentials(HTTP_AUTHORIZATION="Bearer nimportequoi")
+
+        response = self.client.get(reverse("historique-list"))
+
+        self.assertEnveloppe(response, status.HTTP_401_UNAUTHORIZED, "token_not_valid")
+
+    def test_ressource_introuvable(self):
+        response = self.client.get(reverse("abaque-detail", args=["n-existe-pas"]))
+
+        self.assertEnveloppe(response, status.HTTP_404_NOT_FOUND, "not_found")
+
+    def test_action_reservee_aux_admins(self):
+        etudiant = Utilisateur.objects.create_user(email="etu@example.com", password="motdepasse123")
+        self.client.force_authenticate(etudiant)
+
+        response = self.client.post(reverse("categorie-list-create"), {"nom": "X"}, format="json")
+
+        self.assertEnveloppe(response, status.HTTP_403_FORBIDDEN, "permission_denied")
+
+    def test_trop_de_tentatives_de_connexion(self):
+        identifiants = {"email": "inconnu@example.com", "password": "mauvais"}
+        for _ in range(5):
+            self.client.post(reverse("token-obtain-pair"), identifiants, format="json")
+
+        response = self.client.post(reverse("token-obtain-pair"), identifiants, format="json")
+
+        self.assertEnveloppe(response, status.HTTP_429_TOO_MANY_REQUESTS, "throttled")
+
+    def test_calcul_impossible_garde_le_message_de_la_formule(self):
+        abaque = creer_abaque()
+
+        response = self.client.post(reverse("abaque-calculer", args=[abaque.slug]), {"phi": 95}, format="json")
+
+        erreur = self.assertEnveloppe(response, status.HTTP_400_BAD_REQUEST, "calcul_impossible")
+        self.assertIn("φ'", erreur["message"])

@@ -131,6 +131,7 @@ REST_FRAMEWORK = {
     ),
     "DEFAULT_PERMISSION_CLASSES": ("rest_framework.permissions.IsAuthenticatedOrReadOnly",),
     "DEFAULT_FILTER_BACKENDS": ("django_filters.rest_framework.DjangoFilterBackend",),
+    "EXCEPTION_HANDLER": "core.exceptions.gestionnaire_exceptions",
     # Pas de pagination globale (DTS section 6.1) — seul /historique/ est
     # paginé, via une pagination_class définie sur sa vue (L04).
     # Throttling anti brute-force réservé à /auth/token/ (DTS section 6.1) —
