@@ -14,11 +14,14 @@ from .signals import calcul_effectue
 
 
 class AbaqueDonneeListCreateView(generics.ListCreateAPIView):
+    """Valeurs de référence d'un abaque visible ; 404 si l'abaque est inconnu ou masqué."""
+
     serializer_class = AbaqueDonneeSerializer
     permission_classes = (EstAdminOuLectureSeule,)
 
     def get_queryset(self):
-        return AbaqueDonnee.objects.filter(abaque__slug=self.kwargs["slug"])
+        abaque = get_object_or_404(Abaque, slug=self.kwargs["slug"])
+        return AbaqueDonnee.objects.filter(abaque=abaque)
 
     def perform_create(self, serializer):
         abaque = get_object_or_404(Abaque, slug=self.kwargs["slug"])

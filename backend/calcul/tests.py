@@ -178,3 +178,39 @@ class CalculerEndpointTests(APITestCase):
         response = self.client.post(reverse("abaque-calculer", args=[self.abaque.slug]), {}, format="json")
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertEqual(response.data["error"]["code"], "calcul_impossible")
+
+
+class TerzaghiMasqueTests(APITestCase):
+    """#43 : l'abaque seedé `terzaghi` reste masqué tant que la table Nγ n'est pas saisie."""
+
+    def test_absent_de_la_liste_et_de_la_recherche(self):
+        slugs = [a["slug"] for a in self.client.get(reverse("abaque-list-create")).data]
+        self.assertNotIn("terzaghi", slugs)
+        self.assertIn("classes-beton-ec2", slugs)
+
+        recherche = self.client.get(reverse("abaque-list-create"), {"q": "Terzaghi"})
+        self.assertEqual(recherche.data, [])
+
+    def test_categorie_sols_absente_des_categories(self):
+        slugs = [c["slug"] for c in self.client.get(reverse("categorie-list-create")).data]
+        self.assertNotIn("sols", slugs)
+        self.assertIn("beton-arme", slugs)
+
+    def test_url_directe_renvoie_introuvable(self):
+        response = self.client.get(reverse("abaque-detail", args=["terzaghi"]))
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+        self.assertEqual(response.data["error"]["code"], "not_found")
+
+    def test_calcul_refuse(self):
+        response = self.client.post(reverse("abaque-calculer", args=["terzaghi"]), {"phi": 30}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_donnees_non_exposees(self):
+        response = self.client.get(reverse("abaque-donnee-list-create", args=["terzaghi"]))
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_reactivable_par_l_admin_sans_perte_de_donnees(self):
+        abaque = Abaque.tous_les_objets.get(slug="terzaghi")
+        self.assertFalse(abaque.est_actif)
+        self.assertEqual(abaque.slug_calcul, "terzaghi")
+        self.assertFalse(abaque.categorie.est_actif)
