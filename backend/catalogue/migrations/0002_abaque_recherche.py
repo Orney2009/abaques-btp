@@ -28,7 +28,7 @@ class Migration(migrations.Migration):
             field=models.TextField(
                 blank=True,
                 editable=False,
-                help_text="Nom et référence normative normalisés, sur lesquels porte ?q= (AB-004).",
+                help_text="Nom et référence normative normalisés, sur lesquels porte ?q= (AB-005).",
             ),
         ),
         migrations.RunPython(remplir_recherche, migrations.RunPython.noop),

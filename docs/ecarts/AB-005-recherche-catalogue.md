@@ -1,4 +1,4 @@
-# AB-004 : recherche du catalogue insensible aux accents, étendue à la norme
+# AB-005 : recherche du catalogue insensible aux accents, étendue à la norme
 
 - Date : 2026-12-17
 - Ticket : #40

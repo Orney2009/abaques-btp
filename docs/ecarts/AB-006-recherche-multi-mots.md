@@ -1,4 +1,4 @@
-# AB-005 : recherche à plusieurs mots
+# AB-006 : recherche à plusieurs mots
 
 - Date : 2026-12-17
 - Ticket : #40
@@ -10,7 +10,7 @@
 - Déclencheur : aucun
 
 ## Contexte
-`?q=` cherche le terme normalisé comme une seule sous-chaîne (AB-004). L'exemple affiché sur l'accueil, « classe de béton » (`frontend/src/views/AccueilView.vue`), ne trouve donc pas « Classes de béton EC2 », et « béton 1992 » ne trouve rien parce que les mots viennent du nom et de la norme. La DTS ne dit pas comment traiter plusieurs mots. Relevé par la revue de la branche (constat R-01).
+`?q=` cherche le terme normalisé comme une seule sous-chaîne (AB-005). L'exemple affiché sur l'accueil, « classe de béton » (`frontend/src/views/AccueilView.vue`), ne trouve donc pas « Classes de béton EC2 », et « béton 1992 » ne trouve rien parce que les mots viennent du nom et de la norme. La DTS ne dit pas comment traiter plusieurs mots. Relevé par la revue de la branche (constat R-01).
 
 ## Options
 **A.** Garder la sous-chaîne unique. Conséquences : aucun code ; les exemples de l'accueil restent sans résultat, à corriger côté frontend.

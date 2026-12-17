@@ -7,8 +7,8 @@ from .recherche import normaliser
 class AbaqueFilter(django_filters.FilterSet):
     """?q= et ?categorie= sur /abaques/ (DTS section 6.2).
 
-    q cherche dans le nom et la référence normative, sans tenir compte des accents ni de la casse (AB-004).
-    Avec plusieurs mots, chacun doit apparaître, dans n'importe quel ordre (AB-005).
+    q cherche dans le nom et la référence normative, sans tenir compte des accents ni de la casse (AB-005).
+    Avec plusieurs mots, chacun doit apparaître, dans n'importe quel ordre (AB-006).
     """
 
     q = django_filters.CharFilter(method="filtrer_recherche")

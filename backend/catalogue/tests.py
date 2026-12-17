@@ -163,7 +163,7 @@ class AbaqueEndpointTests(APITestCase):
             self.categorie.delete()
 
 
-# AB-004 : ?q= insensible aux accents et à la casse, sur le nom et la norme.
+# AB-005 : ?q= insensible aux accents et à la casse, sur le nom et la norme.
 class AbaqueRechercheTests(APITestCase):
 
     def setUp(self):
