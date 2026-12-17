@@ -17,7 +17,7 @@ class HistoriqueConsultation(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     utilisateur = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="historique")
     abaque = models.ForeignKey(Abaque, on_delete=models.CASCADE, related_name="consultations")
-    consulte_le = models.DateTimeField(default=timezone.now)
+    consulte_le = models.DateTimeField(default=timezone.now, editable=False)
     est_actif = models.BooleanField(default=True)
 
     objects = ActifManager()
