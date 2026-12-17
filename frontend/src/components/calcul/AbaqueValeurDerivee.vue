@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useCalculStore } from '@/stores/calcul'
 import type { AbaqueDonnee } from '@/stores/calcul'
 import BoutonCopierResultat from './BoutonCopierResultat.vue'
@@ -8,8 +8,15 @@ const props = defineProps<{ slug: string; donnees: AbaqueDonnee[] }>()
 const calcul = useCalculStore()
 
 const cleChoisie = ref('')
+const erreurCle = ref('')
+
+watch(cleChoisie, () => (erreurCle.value = ''))
 
 async function obtenir() {
+  if (!cleChoisie.value) {
+    erreurCle.value = 'Choisis une classe de résistance.'
+    return
+  }
   await calcul.calculer(props.slug, { cle: cleChoisie.value })
 }
 
@@ -35,15 +42,23 @@ const colonnes = computed(() => {
 <template>
   <div class="calc-grid">
     <div class="form-column">
-      <form class="card form-card" @submit.prevent="obtenir">
+      <form class="card form-card" novalidate @submit.prevent="obtenir">
         <span class="form-card__title">Choisir une classe</span>
 
         <div class="field">
           <label class="field-label" for="cle">Classe de résistance</label>
-          <select id="cle" v-model="cleChoisie" class="input input-mono classe-select" required>
+          <select
+            id="cle"
+            v-model="cleChoisie"
+            class="input input-mono classe-select"
+            required
+            :aria-invalid="erreurCle ? 'true' : undefined"
+            :aria-describedby="erreurCle ? 'cle-erreur' : undefined"
+          >
             <option value="" disabled>Choisir…</option>
             <option v-for="donnee in donnees" :key="donnee.id" :value="donnee.cle">{{ donnee.cle }}</option>
           </select>
+          <p v-if="erreurCle" id="cle-erreur" class="field-error">{{ erreurCle }}</p>
         </div>
 
         <button type="submit" class="btn btn-primary btn-block" :disabled="calcul.chargementCalcul">Calculer</button>
@@ -137,6 +152,15 @@ const colonnes = computed(() => {
   background-repeat: no-repeat;
   background-position: right 14px center;
   padding-right: 40px;
+}
+
+.classe-select[aria-invalid='true'] {
+  border-color: var(--color-sols);
+}
+
+.field-error {
+  font-size: 12.5px;
+  color: var(--color-sols);
 }
 
 .result-card {

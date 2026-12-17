@@ -55,4 +55,25 @@ describe('AbaqueValeurDerivee', () => {
       ].join('\n'),
     )
   })
+  it("demande une classe en français, sans appeler l'API, quand aucune n'est choisie", async () => {
+    const post = vi.spyOn(api, 'post')
+    afficher()
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Calculer' }))
+
+    const champ = screen.getByLabelText('Classe de résistance')
+    expect(screen.getByText('Choisis une classe de résistance.')).toBeTruthy()
+    expect(champ.getAttribute('aria-invalid')).toBe('true')
+    expect(champ.closest('form')?.noValidate).toBe(true)
+    expect(post).not.toHaveBeenCalled()
+  })
+
+  it('retire le message dès qu\'une classe est choisie', async () => {
+    afficher()
+    await fireEvent.click(screen.getByRole('button', { name: 'Calculer' }))
+
+    await fireEvent.update(screen.getByLabelText('Classe de résistance'), 'C25/30')
+
+    expect(screen.queryByText('Choisis une classe de résistance.')).toBeNull()
+  })
 })
