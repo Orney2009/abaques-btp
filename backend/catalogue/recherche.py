@@ -10,10 +10,11 @@ def normaliser(texte):
     return sans_accents.casefold()
 
 
-def texte_recherche(abaque):
+def texte_recherche(abaque, champs=CHAMPS_RECHERCHABLES):
     """Valeur du champ `Abaque.recherche` ; accepte aussi un modèle historique de migration.
 
     Changer cette règle impose une migration qui recalcule le champ des abaques existants.
+    Une migration passe `champs` en dur : son modèle historique n'a pas les champs ajoutés après elle.
     """
     # Le saut de ligne évite qu'un terme chevauche la fin du nom et le début de la norme.
-    return normaliser("\n".join(getattr(abaque, champ) or "" for champ in CHAMPS_RECHERCHABLES))
+    return normaliser("\n".join(getattr(abaque, champ) or "" for champ in champs))

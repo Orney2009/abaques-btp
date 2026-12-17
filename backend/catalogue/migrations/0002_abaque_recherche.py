@@ -7,7 +7,7 @@ def remplir_recherche(apps, schema_editor):
     # Le modèle historique n'a pas le save() qui calcule ce champ.
     Abaque = apps.get_model("catalogue", "Abaque")
     for abaque in Abaque._base_manager.all():
-        abaque.recherche = texte_recherche(abaque)
+        abaque.recherche = texte_recherche(abaque, champs=("nom", "reference_normative"))
         abaque.save(update_fields=["recherche"])
 
 
