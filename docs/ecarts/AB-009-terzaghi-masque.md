@@ -36,5 +36,5 @@ Réactivation, une fois la table Nγ saisie : dans l'admin Django, cocher `est_a
 - [x] ADR : N/A, réversible depuis l'admin
 - [x] docs/API.md : N/A, le fichier n'existe pas
 - [x] Fiche miroir dans l'autre dépôt : N/A, monorepo
-- [ ] Commentaire sur le ticket avec l'ID
+- [x] Commentaire sur le ticket avec l'ID : fait (PR #51)
 - [x] Ligne dans le registre projet : N/A (N2)
