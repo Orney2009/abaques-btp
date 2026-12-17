@@ -16,6 +16,8 @@ class Migration(migrations.Migration):
     dependencies = [
         ("catalogue", "0001_initial"),
         # Les abaques seedés par calcul.0003 doivent exister avant le remplissage.
+        # Ne pas faire pointer cette dépendance vers une migration de calcul plus
+        # récente : si elle dépendait de catalogue.0002, le graphe ferait un cycle.
         ("calcul", "0003_seed_terzaghi_ec3_beton_bois"),
     ]
 
