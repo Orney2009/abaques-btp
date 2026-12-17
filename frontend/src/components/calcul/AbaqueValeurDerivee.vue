@@ -107,7 +107,9 @@ const colonnes = computed(() => {
 
 @media (max-width: 900px) {
   .calc-grid {
-    grid-template-columns: 1fr;
+    /* 1fr vaut minmax(auto, 1fr) : le tableau en nowrap imposerait sa largeur
+       à la page au lieu de défiler dans .table-card__scroll. */
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
