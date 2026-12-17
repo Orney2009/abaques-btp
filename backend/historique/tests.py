@@ -166,7 +166,7 @@ class MigrationFusionDoublonsTests(TransactionTestCase):
     apres = [("historique", "0002_unique_utilisateur_abaque")]
 
     @staticmethod
-    def migrer_vers(cible):
+    def migrer_vers(cible=None):
         executor = MigrationExecutor(connection)
         cible = cible or executor.loader.graph.leaf_nodes()
         executor.migrate(cible)
@@ -177,7 +177,7 @@ class MigrationFusionDoublonsTests(TransactionTestCase):
         self.apps = self.migrer_vers(self.avant)
 
     def tearDown(self):
-        self.migrer_vers(None)
+        self.migrer_vers()
 
     def migrer(self):
         return self.migrer_vers(self.apres).get_model("historique", "HistoriqueConsultation")
