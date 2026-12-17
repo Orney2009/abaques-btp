@@ -5,6 +5,7 @@ from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
 from django.test import TransactionTestCase
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
@@ -82,7 +83,9 @@ class CalculerViewIntegrationTests(APITestCase):
         response = self.client.get(reverse("historique-list"))
         self.assertEqual(response.data["count"], 1)
         self.assertEqual(response.data["results"][0]["id"], premiere["id"])
-        self.assertGreater(response.data["results"][0]["consulte_le"], premiere["consulte_le"])
+        self.assertGreater(
+            parse_datetime(response.data["results"][0]["consulte_le"]), parse_datetime(premiere["consulte_le"])
+        )
 
     def test_un_nouveau_calcul_remonte_l_abaque_en_tete_de_liste(self):
         autre_abaque = creer_abaque(nom="Autre abaque (test)", slug="autre-abaque-test")
