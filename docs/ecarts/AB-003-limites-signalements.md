@@ -4,13 +4,13 @@
 - Ticket : #31
 - Branche : fix/signalement-limits
 - Réf. DTS : § 6.1 (rate limiting), § 5.2 (SignalementAbaque.message)
-- Type : Écart (throttling) et Lacune (longueur du message)
+- Type : Écart
 - Niveau : N2
 - Statut : Tranché
 - Déclencheur : aucun
 
 ## Contexte
-`POST /api/v1/signalements/` est public (DTS § 6.2). Le test manuel de l'issue #31 a accepté 30 envois d'affilée et un `message` de 20 000 caractères : risque de spam et de remplissage de la base. La DTS § 6.1 réserve le throttling à `/auth/token/` (« faible trafic attendu ») et la § 5.2 ne fixe pas de longueur au `message` (TextField).
+`POST /api/v1/signalements/` est public (DTS § 6.2). L'écart porte sur le throttling ; la longueur du message est une lacune traitée dans la même fiche. Le test manuel de l'issue #31 a accepté 30 envois d'affilée et un `message` de 20 000 caractères : risque de spam et de remplissage de la base. La DTS § 6.1 réserve le throttling à `/auth/token/` (« faible trafic attendu ») et la § 5.2 ne fixe pas de longueur au `message` (TextField).
 
 ## Options
 **A.** Garder la DTS telle quelle. Conséquences : la base peut être remplie par un seul client, sans compte.
@@ -21,7 +21,7 @@
 B : couvre le risque relevé par #31 sans toucher au schéma. 5 par heure laisse plusieurs signalements à un étudiant de bonne foi ; 2000 caractères suffisent largement à décrire un abaque.
 
 ## Décision
-Option B. Principe demandé par Orlando dans l'issue #31 (throttling dédié, longueur maximale, `maxlength` côté formulaire) ; valeurs (5/heure, 2000 caractères) choisies par Claude sur délégation de la session de correction, à confirmer par Orlando à la revue de la PR.
+Option B. Principe demandé par Orlando dans l'issue #31 (throttling dédié, longueur maximale, `maxlength` côté formulaire). Les valeurs (5/heure, 2000 caractères) ont été proposées par Claude sur délégation de la session de correction et sont soumises à Orlando dans la PR. S'il les change, il suffit de modifier `DEFAULT_THROTTLE_RATES`, `LONGUEUR_MAX_MESSAGE` et le `maxlength`. L'efficacité réelle du quota en production dépend d'AB-004.
 
 ## Propagation
 - [x] Code fait : `backend/config/settings.py` (`DEFAULT_THROTTLE_RATES["signalement-creation"]`), `backend/signalements/views.py` (`get_throttles`), `backend/signalements/serializers.py` (`LONGUEUR_MAX_MESSAGE`), `frontend/src/components/signalements/SignalementForm.vue` (`maxlength`)
