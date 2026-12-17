@@ -9,6 +9,7 @@ class HistoriqueConsultationAdmin(admin.ModelAdmin):
     list_filter = ("est_actif",)
     search_fields = ("utilisateur__email", "abaque__nom")
     autocomplete_fields = ("utilisateur", "abaque")
+    readonly_fields = ("consulte_le",)
     ordering = ("-consulte_le",)
 
     def get_queryset(self, request):
