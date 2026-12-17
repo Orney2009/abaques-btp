@@ -12,15 +12,16 @@ class SignalementListCreateView(generics.ListCreateAPIView):
     quelques envois par heure et par client (AB-003) ; GET admin."""
 
     queryset = SignalementAbaque.objects.all()
+    throttle_classes = (ScopedRateThrottle,)
     throttle_scope = "signalement-creation"
 
     def get_serializer_class(self):
         return SignalementCreationSerializer if self.request.method == "POST" else SignalementSerializer
 
     def get_throttles(self):
-        if self.request.method == "POST":
-            return [ScopedRateThrottle()]
-        return []
+        # Le throttle passe avant la validation : un envoi refusé en 400
+        # consomme aussi le quota.
+        return super().get_throttles() if self.request.method == "POST" else []
 
     def get_permissions(self):
         if self.request.method == "POST":

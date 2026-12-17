@@ -14,7 +14,7 @@
 
 ## Options
 **A.** Garder la DTS telle quelle. Conséquences : la base peut être remplie par un seul client, sans compte.
-**B.** Scope nommé `signalement-creation` à 5 envois par heure et par client (IP pour un anonyme, compte sinon), appliqué au seul POST, et `message` plafonné à 2000 caractères dans le serializer de création, repris en `maxlength` dans le formulaire. Conséquences : pas de migration (le modèle reste en TextField), 429 et 400 dans l'enveloppe § 6.1.
+**B.** Scope nommé `signalement-creation` à 5 envois par heure et par client (IP pour un anonyme, compte sinon), appliqué au seul POST (un envoi refusé en 400 compte aussi, le throttle passant avant la validation), et `message` plafonné à 2000 caractères dans le serializer de création, repris en `maxlength` dans le formulaire. Conséquences : pas de migration (le modèle reste en TextField), 429 et 400 dans l'enveloppe § 6.1.
 **C.** B, avec en plus `max_length` sur le modèle. Conséquences : une migration, sans gain tant que seule l'API écrit des signalements (l'admin ne modifie pas le message).
 
 ## Recommandation
