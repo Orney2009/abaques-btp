@@ -137,6 +137,11 @@ REST_FRAMEWORK = {
     # Pas de DEFAULT_THROTTLE_CLASSES global (DTS section 6.1), uniquement des
     # scopes nommés : anti brute-force sur /auth/token/, anti-spam sur le POST
     # public de /signalements/ (AB-003).
+    # Fly.io : fly-proxy ajoute l'IP réelle du client en dernier dans
+    # X-Forwarded-For. Sans NUM_PROXIES, DRF identifie le client par l'en-tête
+    # entier, qu'il peut forger pour échapper au throttling. Sans en-tête (dev
+    # local), DRF retombe sur REMOTE_ADDR.
+    "NUM_PROXIES": 1,
     "DEFAULT_THROTTLE_RATES": {
         "auth-token": "5/min",
         "signalement-creation": "5/hour",

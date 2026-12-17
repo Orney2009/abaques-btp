@@ -82,6 +82,24 @@ class SignalementThrottlingTests(APITestCase):
         self.assertEqual(response.data["error"]["code"], "throttled")
         self.assertEqual(SignalementAbaque.objects.count(), 5)
 
+    def test_un_x_forwarded_for_forge_ne_contourne_pas_le_quota(self):
+        # fly-proxy ajoute l'IP réelle du client en fin d'en-tête ; ce qui
+        # précède vient du client et peut changer à chaque requête.
+        for i in range(5):
+            self.client.post(
+                reverse("signalement-list-create"),
+                {"message": "Abaque manquant : X"},
+                HTTP_X_FORWARDED_FOR=f"10.0.0.{i}, 203.0.113.7",
+            )
+
+        response = self.client.post(
+            reverse("signalement-list-create"),
+            {"message": "Abaque manquant : X"},
+            HTTP_X_FORWARDED_FOR="10.0.0.99, 203.0.113.7",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
+
     def test_la_liste_admin_n_est_pas_limitee_par_le_quota_des_envois(self):
         admin = Utilisateur.objects.create_superuser(email="admin@example.com", password="motdepasse123")
         self.client.force_authenticate(admin)
