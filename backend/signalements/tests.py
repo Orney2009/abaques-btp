@@ -5,8 +5,21 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 
 from .models import SignalementAbaque
+from .serializers import LONGUEUR_MAX_MESSAGE
 
 Utilisateur = get_user_model()
+
+
+class CacheViderMixin:
+    # Le throttling des signalements compte les envois dans le cache : sans
+    # remise à zéro, un test hériterait des envois d'un autre.
+    def setUp(self):
+        super().setUp()
+        cache.clear()
+
+    def tearDown(self):
+        cache.clear()
+        super().tearDown()
 
 
 class SignalementAbaqueModelTests(APITestCase):
@@ -18,15 +31,7 @@ class SignalementAbaqueModelTests(APITestCase):
         self.assertTrue(SignalementAbaque.tous_les_objets.filter(id=signalement.id).exists())
 
 
-class SignalementCreationTests(APITestCase):
-    # Le throttling des signalements compte les envois dans le cache : sans
-    # remise à zéro, un test hériterait des envois d'un autre.
-    def setUp(self):
-        cache.clear()
-
-    def tearDown(self):
-        cache.clear()
-
+class SignalementCreationTests(CacheViderMixin, APITestCase):
     def test_creation_par_un_anonyme(self):
         response = self.client.post(reverse("signalement-list-create"), {"message": "Abaque manquant : X"})
 
@@ -49,12 +54,12 @@ class SignalementCreationTests(APITestCase):
         response = self.client.post(reverse("signalement-list-create"), {"message": ""})
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
-    def test_message_de_2000_caracteres_accepte(self):
-        response = self.client.post(reverse("signalement-list-create"), {"message": "x" * 2000})
+    def test_message_a_la_longueur_maximale_accepte(self):
+        response = self.client.post(reverse("signalement-list-create"), {"message": "x" * LONGUEUR_MAX_MESSAGE})
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
 
     def test_message_trop_long_refuse_dans_l_enveloppe(self):
-        response = self.client.post(reverse("signalement-list-create"), {"message": "x" * 2001})
+        response = self.client.post(reverse("signalement-list-create"), {"message": "x" * (LONGUEUR_MAX_MESSAGE + 1)})
 
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertEqual(response.data["error"]["code"], "validation_error")
@@ -62,13 +67,7 @@ class SignalementCreationTests(APITestCase):
         self.assertFalse(SignalementAbaque.objects.exists())
 
 
-class SignalementThrottlingTests(APITestCase):
-    def setUp(self):
-        cache.clear()
-
-    def tearDown(self):
-        cache.clear()
-
+class SignalementThrottlingTests(CacheViderMixin, APITestCase):
     def envoyer(self):
         return self.client.post(reverse("signalement-list-create"), {"message": "Abaque manquant : X"})
 
