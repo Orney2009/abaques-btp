@@ -4,12 +4,12 @@ from django.db import migrations, models
 from django.db.models import Count
 
 
+# Garde une entrée par couple (utilisateur, abaque) : la plus récente des
+# entrées visibles, ou à défaut la plus récente des supprimées (AB-007).
+# Uniquement des DELETE, jamais d'UPDATE : sur PostgreSQL, modifier des lignes
+# portant des FK différées puis faire un ALTER TABLE dans la même transaction
+# échoue (« pending trigger events »).
 def fusionner_doublons(apps, schema_editor):
-    """Garde une entrée par couple (utilisateur, abaque) : la plus récente
-    des entrées visibles, ou à défaut la plus récente des supprimées. On ne
-    fait que des DELETE, jamais d'UPDATE : sur PostgreSQL, modifier des
-    lignes portant des FK différées puis faire un ALTER TABLE dans la même
-    transaction échoue (« pending trigger events »)."""
     HistoriqueConsultation = apps.get_model("historique", "HistoriqueConsultation")
     table = HistoriqueConsultation._meta.db_table
 
