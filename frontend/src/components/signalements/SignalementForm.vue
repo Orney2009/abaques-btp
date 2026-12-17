@@ -32,8 +32,8 @@ function reouvrir() {
       </template>
       <form v-else class="signalement__form" @submit.prevent="soumettre">
         <div class="field">
-          <!-- maxlength = LONGUEUR_MAX_MESSAGE du serializer backend (AB-003) : à changer ensemble. -->
           <label class="field-label" for="signalement-message">Quel abaque manque-t-il ?</label>
+          <!-- maxlength = LONGUEUR_MAX_MESSAGE du serializer backend (AB-003) : à changer ensemble. -->
           <textarea
             id="signalement-message"
             v-model="message"
