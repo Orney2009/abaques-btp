@@ -69,4 +69,14 @@ describe('store auth', () => {
     expect(historiqueServi).toEqual(['Bearer access-1', 'Bearer access-2'])
     expect(refreshEnvoyes).toEqual(['refresh-0', 'refresh-1'])
   })
+
+  it('renouvelle avec le refresh qu’un autre onglet vient de recevoir', async () => {
+    const auth = useAuthStore()
+    await auth.connexion('etudiant@example.com', 'motdepasse')
+
+    localStorage.setItem('abaques_btp_refresh', 'refresh-autre-onglet')
+    await auth.rafraichir()
+
+    expect(refreshEnvoyes).toEqual(['refresh-autre-onglet'])
+  })
 })
