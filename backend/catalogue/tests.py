@@ -5,7 +5,7 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 
 from .models import Abaque, Categorie
-from .recherche import normaliser
+from .recherche import normaliser, texte_recherche
 
 Utilisateur = get_user_model()
 
@@ -229,6 +229,7 @@ class AbaqueRechercheTests(APITestCase):
         # si elle oublie de remplir `recherche`, l'abaque devient introuvable.
         for abaque in Abaque.objects.all():
             with self.subTest(abaque=abaque.slug):
+                self.assertEqual(abaque.recherche, texte_recherche(abaque))
                 self.assertIn(abaque.slug, self.rechercher(normaliser(abaque.nom).upper()))
                 if abaque.reference_normative:
                     self.assertIn(abaque.slug, self.rechercher(normaliser(abaque.reference_normative)))
