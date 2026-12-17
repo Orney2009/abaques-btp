@@ -8,6 +8,7 @@ class AbaqueFilter(django_filters.FilterSet):
     """?q= et ?categorie= sur /abaques/ (DTS section 6.2).
 
     q cherche dans le nom et la référence normative, sans tenir compte des accents ni de la casse (AB-004).
+    Avec plusieurs mots, chacun doit apparaître, dans n'importe quel ordre (AB-005).
     """
 
     q = django_filters.CharFilter(method="filtrer_recherche")
@@ -18,4 +19,6 @@ class AbaqueFilter(django_filters.FilterSet):
         fields = ["q", "categorie"]
 
     def filtrer_recherche(self, queryset, name, value):
-        return queryset.filter(recherche__contains=normaliser(value))
+        for mot in normaliser(value).split():
+            queryset = queryset.filter(recherche__contains=mot)
+        return queryset

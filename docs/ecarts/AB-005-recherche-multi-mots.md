@@ -6,7 +6,7 @@
 - Réf. DTS : § 6.2 (`GET /abaques/?q=`)
 - Type : Lacune
 - Niveau : N2
-- Statut : Ouvert
+- Statut : Clos
 - Déclencheur : aucun
 
 ## Contexte
@@ -20,15 +20,15 @@
 B : c'est ce qu'un étudiant tape, et le résultat reste restrictif (ET) sur un catalogue de quelques dizaines d'abaques.
 
 ## Décision
-En attente d'Orlando.
+Option B, retenue par Orlando le 2026-12-17 : c'est ce qu'un étudiant tape, et l'ET garde un résultat restrictif.
 
 ## Propagation
-- [ ] Code fait
-- [ ] Documentation portée : ligne du registre des écarts à reporter (DTS § 6.2)
-- [ ] Test qui fige la décision
-- [ ] CONTEXT.md : N/A
-- [ ] ADR : N/A
-- [ ] docs/API.md : N/A, le fichier n'existe pas encore
-- [ ] Fiche miroir dans l'autre dépôt : N/A, dépôt unique
-- [ ] Commentaire sur le ticket : N/A, rattaché à #40 via la PR
-- [ ] Ligne dans le registre projet : N/A (N2)
+- [x] Code fait : `backend/catalogue/filters.py` (`filtrer_recherche` : un `contains` par mot)
+- [x] Documentation portée : ligne n° 4 de `docs/ecarts/ECARTS_A_REPORTER.md`
+- [x] Test qui fige la décision : `backend/catalogue/tests.py::AbaqueRechercheTests` (`test_plusieurs_mots_*`, `test_chaque_mot_doit_etre_present`)
+- [x] CONTEXT.md : N/A
+- [x] ADR : N/A
+- [x] docs/API.md : N/A, le fichier n'existe pas encore
+- [x] Fiche miroir dans l'autre dépôt : N/A, dépôt unique
+- [x] Commentaire sur le ticket : N/A, rattaché à #40 via la PR
+- [x] Ligne dans le registre projet : N/A (N2)

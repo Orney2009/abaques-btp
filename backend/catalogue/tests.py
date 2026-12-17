@@ -233,6 +233,16 @@ class AbaqueRechercheTests(APITestCase):
                 if abaque.reference_normative:
                     self.assertIn(abaque.slug, self.rechercher(normaliser(abaque.reference_normative)))
 
+    def test_plusieurs_mots_trouves_separement_dans_le_nom(self):
+        self.assertIn("classes-beton-ec2", self.rechercher("classe de béton"))
+        self.assertIn("classes-beton-ec2", self.rechercher("EC2 classes"))
+
+    def test_plusieurs_mots_repartis_entre_nom_et_norme(self):
+        self.assertEqual(self.rechercher("zéphyr 9999"), ["ecrouissage-zephyr"])
+
+    def test_chaque_mot_doit_etre_present(self):
+        self.assertEqual(self.rechercher("zephyr wombat"), [])
+
     def test_champ_de_recherche_non_expose(self):
         response = self.client.get(reverse("abaque-detail", args=["ecrouissage-zephyr"]))
         self.assertNotIn("recherche", response.data)
