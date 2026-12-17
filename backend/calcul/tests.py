@@ -236,11 +236,22 @@ class TerzaghiMasqueTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_302_FOUND)
         self.assertTrue(AbaqueDonnee.objects.filter(abaque=abaque, cle="30").exists())
 
-    def test_reactivable_par_l_admin_sans_perte_de_donnees(self):
+    def test_reactivation_par_l_admin_republie_l_abaque(self):
         abaque = Abaque.tous_les_objets.get(slug="terzaghi")
-        self.assertFalse(abaque.est_actif)
-        self.assertEqual(abaque.slug_calcul, "terzaghi")
-        self.assertFalse(abaque.categorie.est_actif)
+        # Table Nγ synthétique : seul compte ici le retour de l'abaque dans l'API.
+        AbaqueDonnee.objects.create(abaque=abaque, cle="20", valeurs={"phi": 20, "n_gamma": 10})
+        AbaqueDonnee.objects.create(abaque=abaque, cle="40", valeurs={"phi": 40, "n_gamma": 30})
+
+        # Ce que fait l'admin Django en cochant est_actif (AB-009).
+        for objet in (abaque.categorie, abaque):
+            objet.est_actif = True
+            objet.save()
+
+        self.assertIn("sols", [c["slug"] for c in self.client.get(reverse("categorie-list-create")).data])
+        self.assertEqual(self.client.get(reverse("abaque-detail", args=["terzaghi"])).status_code, status.HTTP_200_OK)
+        calcul = self.client.post(reverse("abaque-calculer", args=["terzaghi"]), {"phi": 30}, format="json")
+        self.assertEqual(calcul.status_code, status.HTTP_200_OK)
+        self.assertIn("n_gamma", calcul.data["resultat"])
 
 
 class ClassesBoisEN338Tests(APITestCase):
