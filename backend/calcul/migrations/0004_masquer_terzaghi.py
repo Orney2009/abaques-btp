@@ -17,6 +17,8 @@ def masquer(apps, schema_editor):
 
 
 def reafficher(apps, schema_editor):
+    # Rétablit l'état publié de 0003, sans condition : un masquage décidé
+    # ensuite dans l'admin pour une autre raison serait aussi levé.
     apps.get_model("catalogue", "Abaque").objects.filter(slug="terzaghi").update(est_actif=True)
     apps.get_model("catalogue", "Categorie").objects.filter(slug="sols").update(est_actif=True)
 
