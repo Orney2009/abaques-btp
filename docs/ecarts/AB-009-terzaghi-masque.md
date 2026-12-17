@@ -30,7 +30,7 @@ Réactivation, une fois la table Nγ saisie : dans l'admin Django, cocher `est_a
 
 ## Propagation
 - [x] Code fait : `backend/calcul/migrations/0004_masquer_terzaghi.py`, `backend/calcul/views.py` (`AbaqueDonneeListCreateView` renvoie 404 pour un abaque masqué)
-- [x] Documentation portée : ligne n° 6 du registre des écarts à reporter
+- [x] Documentation portée : lignes n° 6 et 8 du registre des écarts à reporter
 - [x] Test qui fige la décision : `backend/calcul/tests.py::TerzaghiMasqueTests`
 - [x] CONTEXT.md : N/A
 - [x] ADR : N/A, réversible depuis l'admin
