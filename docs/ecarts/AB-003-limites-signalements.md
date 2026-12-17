@@ -6,7 +6,7 @@
 - Réf. DTS : § 6.1 (rate limiting), § 5.2 (SignalementAbaque.message)
 - Type : Écart
 - Niveau : N2
-- Statut : Tranché
+- Statut : Clos
 - Déclencheur : aucun
 
 ## Contexte
@@ -21,7 +21,7 @@
 B : couvre le risque relevé par #31 sans toucher au schéma. 5 par heure laisse plusieurs signalements à un étudiant de bonne foi ; 2000 caractères suffisent largement à décrire un abaque.
 
 ## Décision
-Option B. Principe demandé par Orlando dans l'issue #31 (throttling dédié, longueur maximale, `maxlength` côté formulaire). Les valeurs (5/heure, 2000 caractères) ont été proposées par Claude sur délégation de la session de correction et sont soumises à Orlando dans la PR. S'il les change, il suffit de modifier `DEFAULT_THROTTLE_RATES`, `LONGUEUR_MAX_MESSAGE` et le `maxlength`. L'efficacité réelle du quota en production dépend d'AB-004. `NUM_PROXIES = 1` suppose un seul proxy (fly-proxy) devant l'API : un CDN placé devant Fly ferait partager un même compteur à tous les clients, `/auth/token/` compris, et imposerait de revoir ce réglage.
+Option B. Principe demandé par Orlando dans l'issue #31 (throttling dédié, longueur maximale, `maxlength` côté formulaire). Valeurs (5/heure, 2000 caractères) proposées par Claude, confirmées par Orlando le 2026-12-17 sur la PR #45. S'il les change, il suffit de modifier `DEFAULT_THROTTLE_RATES`, `LONGUEUR_MAX_MESSAGE` et le `maxlength`. Les compteurs sont partagés entre workers et redémarrages grâce à AB-004. `NUM_PROXIES = 1` suppose un seul proxy (fly-proxy) devant l'API : un CDN placé devant Fly ferait partager un même compteur à tous les clients, `/auth/token/` compris, et imposerait de revoir ce réglage.
 
 ## Propagation
 - [x] Code fait : `backend/config/settings.py` (`DEFAULT_THROTTLE_RATES["signalement-creation"]`), `backend/signalements/views.py` (`throttle_classes`, `get_throttles`), `REST_FRAMEWORK["NUM_PROXIES"] = 1` (client identifié par l'IP qu'ajoute fly-proxy), `backend/signalements/serializers.py` (`LONGUEUR_MAX_MESSAGE`), `frontend/src/components/signalements/SignalementForm.vue` (`maxlength`)
