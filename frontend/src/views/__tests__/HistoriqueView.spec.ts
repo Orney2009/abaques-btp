@@ -75,5 +75,10 @@ describe('HistoriqueView', () => {
     await screen.findByText('Abaque de la page 1')
 
     expect(pageAnnoncee('Page 1').getAttribute('aria-current')).toBe('page')
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Page suivante' }))
+    await screen.findByText('Abaque de la page 2')
+
+    expect(pageAnnoncee('Page 2').getAttribute('aria-current')).toBe('page')
   })
 })
