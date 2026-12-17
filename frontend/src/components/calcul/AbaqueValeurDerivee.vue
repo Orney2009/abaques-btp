@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useCalculStore } from '@/stores/calcul'
 import type { AbaqueDonnee } from '@/stores/calcul'
 import BoutonCopierResultat from './BoutonCopierResultat.vue'
@@ -9,12 +9,14 @@ const calcul = useCalculStore()
 
 const cleChoisie = ref('')
 const erreurCle = ref('')
+const champCle = useTemplateRef<HTMLSelectElement>('champCle')
 
 watch(cleChoisie, () => (erreurCle.value = ''))
 
 async function obtenir() {
   if (!cleChoisie.value) {
     erreurCle.value = 'Choisis une classe de résistance.'
+    champCle.value?.focus()
     return
   }
   await calcul.calculer(props.slug, { cle: cleChoisie.value })
@@ -49,6 +51,7 @@ const colonnes = computed(() => {
           <label class="field-label" for="cle">Classe de résistance</label>
           <select
             id="cle"
+            ref="champCle"
             v-model="cleChoisie"
             class="input input-mono classe-select"
             required
@@ -58,7 +61,7 @@ const colonnes = computed(() => {
             <option value="" disabled>Choisir…</option>
             <option v-for="donnee in donnees" :key="donnee.id" :value="donnee.cle">{{ donnee.cle }}</option>
           </select>
-          <p v-if="erreurCle" id="cle-erreur" class="field-error">{{ erreurCle }}</p>
+          <p v-if="erreurCle" id="cle-erreur" role="alert" class="field-error">{{ erreurCle }}</p>
         </div>
 
         <button type="submit" class="btn btn-primary btn-block" :disabled="calcul.chargementCalcul">Calculer</button>

@@ -62,9 +62,9 @@ describe('AbaqueValeurDerivee', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Calculer' }))
 
     const champ = screen.getByLabelText('Classe de résistance')
-    expect(screen.getByText('Choisis une classe de résistance.')).toBeTruthy()
+    expect(screen.getByRole('alert').textContent).toBe('Choisis une classe de résistance.')
     expect(champ.getAttribute('aria-invalid')).toBe('true')
-    expect(champ.closest('form')?.noValidate).toBe(true)
+    expect(document.activeElement).toBe(champ)
     expect(post).not.toHaveBeenCalled()
   })
 
