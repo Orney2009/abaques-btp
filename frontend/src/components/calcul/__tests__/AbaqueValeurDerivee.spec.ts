@@ -1,0 +1,58 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
+import { cleanup, fireEvent, render, screen } from '@testing-library/vue'
+import { api } from '@/services/api'
+import { useCatalogueStore, type Abaque } from '@/stores/catalogue'
+import AbaqueValeurDerivee from '../AbaqueValeurDerivee.vue'
+
+const DONNEES = [
+  { id: '1', cle: 'C25/30', ordre: 0, valeurs: { fck_mpa: 25, Ecm_gpa: 31 } },
+  { id: '2', cle: 'C30/37', ordre: 1, valeurs: { fck_mpa: 30, Ecm_gpa: 33 } },
+]
+
+function afficher() {
+  const pinia = createPinia()
+  setActivePinia(pinia)
+  useCatalogueStore().abaqueCourant = {
+    nom: 'Classes de béton EC2',
+    reference_normative: 'NF EN 1992-1-1 Table 3.1',
+  } as Abaque
+  return render(AbaqueValeurDerivee, {
+    props: { slug: 'classes-beton-ec2', donnees: DONNEES },
+    global: { plugins: [pinia] },
+  })
+}
+
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+})
+
+describe('AbaqueValeurDerivee', () => {
+  it('copie un résumé lisible de la classe choisie', async () => {
+    const writeText = vi.fn(async () => {})
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    vi.spyOn(api, 'post').mockResolvedValue({
+      data: { parametres: { cle: 'C30/37' }, resultat: { fck_mpa: 30, Ecm_gpa: 33 }, courbe: null },
+    })
+    afficher()
+    await fireEvent.update(screen.getByLabelText('Classe de résistance'), 'C30/37')
+    await fireEvent.click(screen.getByRole('button', { name: 'Calculer' }))
+
+    await fireEvent.click(await screen.findByRole('button', { name: 'Copier le résultat' }))
+
+    expect(writeText).toHaveBeenCalledWith(
+      [
+        'Classes de béton EC2 — NF EN 1992-1-1 Table 3.1',
+        '',
+        'Paramètres',
+        '- Classe de résistance : C30/37',
+        '',
+        'Résultats',
+        '- fck_mpa : 30',
+        '- Ecm_gpa : 33',
+      ].join('\n'),
+    )
+  })
+})

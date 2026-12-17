@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createPinia } from 'pinia'
+import { createPinia, setActivePinia } from 'pinia'
 import { cleanup, fireEvent, render, screen } from '@testing-library/vue'
 import { api } from '@/services/api'
+import { useCatalogueStore, type Abaque } from '@/stores/catalogue'
 import TerzaghiCalcul from '../TerzaghiCalcul.vue'
 
 // Chart.js ne peut pas dessiner dans jsdom (pas de contexte canvas) : le
@@ -33,9 +34,12 @@ const REPONSE_PHI_30 = {
 }
 
 function afficher() {
+  const pinia = createPinia()
+  setActivePinia(pinia)
+  useCatalogueStore().abaqueCourant = { nom: 'Capacité portante Terzaghi', reference_normative: 'Terzaghi (1943)' } as Abaque
   return render(TerzaghiCalcul, {
     props: { slug: 'terzaghi' },
-    global: { plugins: [createPinia()] },
+    global: { plugins: [pinia] },
   })
 }
 
@@ -61,5 +65,28 @@ describe('TerzaghiCalcul', () => {
     expect(reperes.nq).toMatchObject({ xValue: 30, yValue: 18.4 })
     expect(reperes.nc).toMatchObject({ xValue: 30, yValue: 30.14 })
     expect(reperes.n_gamma).toMatchObject({ xValue: 30, yValue: 15.67 })
+  })
+  it('copie un résumé lisible du calcul', async () => {
+    const writeText = vi.fn(async () => {})
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    vi.spyOn(api, 'post').mockResolvedValue(REPONSE_PHI_30)
+    afficher()
+    await calculer('30')
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Copier le résultat' }))
+
+    expect(writeText).toHaveBeenCalledWith(
+      [
+        'Capacité portante Terzaghi — Terzaghi (1943)',
+        '',
+        'Paramètres',
+        "- Angle de frottement interne φ' : 30 °",
+        '',
+        'Résultats',
+        '- Nq : 18.40',
+        '- Nc : 30.14',
+        '- Nγ : 15.67',
+      ].join('\n'),
+    )
   })
 })

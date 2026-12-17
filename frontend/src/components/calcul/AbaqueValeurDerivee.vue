@@ -2,24 +2,24 @@
 import { computed, ref } from 'vue'
 import { useCalculStore } from '@/stores/calcul'
 import type { AbaqueDonnee } from '@/stores/calcul'
-import Icon from '@/components/common/Icon.vue'
+import BoutonCopierResultat from './BoutonCopierResultat.vue'
 
 const props = defineProps<{ slug: string; donnees: AbaqueDonnee[] }>()
 const calcul = useCalculStore()
 
 const cleChoisie = ref('')
-const copie = ref(false)
 
 async function obtenir() {
-  copie.value = false
   await calcul.calculer(props.slug, { cle: cleChoisie.value })
 }
 
-async function copier() {
-  if (!calcul.resultat?.resultat) return
-  await navigator.clipboard.writeText(JSON.stringify(calcul.resultat.resultat, null, 2))
-  copie.value = true
-}
+const parametresCopies = computed(() => {
+  const cle = calcul.resultat?.parametres.cle
+  return cle === undefined ? [] : [{ libelle: 'Classe de résistance', valeur: cle }]
+})
+const resultatsCopies = computed(() =>
+  Object.entries(calcul.resultat?.resultat ?? {}).map(([libelle, valeur]) => ({ libelle, valeur })),
+)
 
 // Pas de schéma connu à l'avance (`valeurs` est une structure libre par
 // abaque) : les colonnes de la table de référence sont dérivées des clés présentes.
@@ -60,10 +60,7 @@ const colonnes = computed(() => {
             <span class="result-card__tile-value">{{ valeur }}</span>
           </div>
         </div>
-        <button type="button" class="btn btn-ghost result-card__copy" @click="copier">
-          <Icon name="copy" :size="14" />
-          {{ copie ? 'Copié !' : 'Copier le résultat' }}
-        </button>
+        <BoutonCopierResultat :parametres="parametresCopies" :resultats="resultatsCopies" />
       </div>
     </div>
 
@@ -180,10 +177,6 @@ const colonnes = computed(() => {
   font-size: 17px;
 }
 
-.result-card__copy {
-  width: fit-content;
-  color: var(--color-primary);
-}
 
 .table-card {
   padding: 8px;

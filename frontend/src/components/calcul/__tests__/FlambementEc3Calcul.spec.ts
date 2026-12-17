@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createPinia } from 'pinia'
+import { createPinia, setActivePinia } from 'pinia'
 import { cleanup, fireEvent, render, screen } from '@testing-library/vue'
 import { api } from '@/services/api'
+import { useCatalogueStore, type Abaque } from '@/stores/catalogue'
 import FlambementEc3Calcul from '../FlambementEc3Calcul.vue'
 
 // Chart.js ne peut pas dessiner dans jsdom (pas de contexte canvas) : le
@@ -35,10 +36,22 @@ function reponseCalcul(lambdaBarre: number, courbe: string, chi: number) {
 }
 
 function afficher() {
+  const pinia = createPinia()
+  setActivePinia(pinia)
+  useCatalogueStore().abaqueCourant = {
+    nom: 'Flambement EC3',
+    reference_normative: 'NF EN 1993-1-1 §6.3.1',
+  } as Abaque
   return render(FlambementEc3Calcul, {
     props: { slug: 'flambement-ec3' },
-    global: { plugins: [createPinia()] },
+    global: { plugins: [pinia] },
   })
+}
+
+function pressePapiers(writeText: (texte: string) => Promise<void>) {
+  const espion = vi.fn(writeText)
+  Object.defineProperty(navigator, 'clipboard', { value: { writeText: espion }, configurable: true })
+  return espion
 }
 
 async function calculer(lambdaBarre: string) {
@@ -79,5 +92,41 @@ describe('FlambementEc3Calcul', () => {
     await calculer('1.2')
 
     expect(graphique().options).toMatchObject({ responsive: true, maintainAspectRatio: false })
+  })
+  it('copie un résumé lisible du calcul : abaque, norme, paramètres et résultats', async () => {
+    const writeText = pressePapiers(async () => {})
+    vi.spyOn(api, 'post').mockResolvedValue(reponseCalcul(1.2, 'b', 0.47823))
+    afficher()
+    await calculer('1.2')
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Copier le résultat' }))
+
+    expect(writeText).toHaveBeenCalledWith(
+      [
+        'Flambement EC3 — NF EN 1993-1-1 §6.3.1',
+        '',
+        'Paramètres',
+        '- Élancement réduit λ̄ : 1.2',
+        '- Courbe de flambement : b',
+        '',
+        'Résultats',
+        '- χ (coefficient de réduction) : 0.478',
+        "- α (facteur d'imperfection) : 0.34",
+      ].join('\n'),
+    )
+    expect(await screen.findByRole('button', { name: 'Copié !' })).toBeTruthy()
+  })
+
+  it('signale une copie refusée par le navigateur', async () => {
+    pressePapiers(async () => {
+      throw new DOMException('Refusé', 'NotAllowedError')
+    })
+    vi.spyOn(api, 'post').mockResolvedValue(reponseCalcul(1.2, 'b', 0.478))
+    afficher()
+    await calculer('1.2')
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Copier le résultat' }))
+
+    expect((await screen.findByRole('alert')).textContent).toContain('Copie impossible')
   })
 })

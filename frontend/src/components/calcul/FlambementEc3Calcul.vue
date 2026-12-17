@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { Line } from '@/lib/chartjs'
 import { useCalculStore } from '@/stores/calcul'
-import Icon from '@/components/common/Icon.vue'
+import BoutonCopierResultat from './BoutonCopierResultat.vue'
 
 const props = defineProps<{ slug: string }>()
 const calcul = useCalculStore()
@@ -11,17 +11,9 @@ const COURBES = ['a0', 'a', 'b', 'c', 'd']
 
 const lambdaBarre = ref('')
 const courbeChoisie = ref('b')
-const copie = ref(false)
 
 async function soumettre() {
-  copie.value = false
   await calcul.calculer(props.slug, { lambda_barre: lambdaBarre.value, courbe: courbeChoisie.value })
-}
-
-async function copier() {
-  if (!calcul.resultat?.resultat) return
-  await navigator.clipboard.writeText(JSON.stringify(calcul.resultat.resultat, null, 2))
-  copie.value = true
 }
 
 const courbePoints = computed(
@@ -34,6 +26,23 @@ const parametresCalcules = computed(
   () => calcul.resultat?.parametres as { lambda_barre: number; courbe: string } | undefined,
 )
 const courbeAffichee = computed(() => parametresCalcules.value?.courbe ?? courbeChoisie.value)
+
+const parametresCopies = computed(() =>
+  parametresCalcules.value
+    ? [
+        { libelle: 'Élancement réduit λ̄', valeur: parametresCalcules.value.lambda_barre },
+        { libelle: 'Courbe de flambement', valeur: parametresCalcules.value.courbe },
+      ]
+    : [],
+)
+const resultatsCopies = computed(() =>
+  resultat.value
+    ? [
+        { libelle: 'χ (coefficient de réduction)', valeur: resultat.value.chi.toFixed(3) },
+        { libelle: "α (facteur d'imperfection)", valeur: resultat.value.alpha },
+      ]
+    : [],
+)
 
 const chartData = computed(() => {
   if (!courbePoints.value) return null
@@ -139,10 +148,7 @@ const chartOptions = computed(() => ({
         <span v-if="parametresCalcules" class="result-card__hint">
           pour λ̄ = {{ parametresCalcules.lambda_barre }} et la courbe {{ parametresCalcules.courbe }}
         </span>
-        <button type="button" class="btn btn-ghost result-card__copy" @click="copier">
-          <Icon name="copy" :size="14" />
-          {{ copie ? 'Copié !' : 'Copier le résultat' }}
-        </button>
+        <BoutonCopierResultat class="result-card__copy" :parametres="parametresCopies" :resultats="resultatsCopies" />
       </div>
     </div>
   </div>
@@ -260,7 +266,5 @@ const chartOptions = computed(() => ({
 
 .result-card__copy {
   margin-top: 6px;
-  width: fit-content;
-  color: var(--color-primary);
 }
 </style>

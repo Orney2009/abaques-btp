@@ -2,23 +2,15 @@
 import { computed, ref } from 'vue'
 import { Line } from '@/lib/chartjs'
 import { useCalculStore } from '@/stores/calcul'
-import Icon from '@/components/common/Icon.vue'
+import BoutonCopierResultat from './BoutonCopierResultat.vue'
 
 const props = defineProps<{ slug: string }>()
 const calcul = useCalculStore()
 
 const phi = ref('')
-const copie = ref(false)
 
 async function soumettre() {
-  copie.value = false
   await calcul.calculer(props.slug, { phi: phi.value })
-}
-
-async function copier() {
-  if (!calcul.resultat?.resultat) return
-  await navigator.clipboard.writeText(JSON.stringify(calcul.resultat.resultat, null, 2))
-  copie.value = true
 }
 
 const courbe = computed(
@@ -28,6 +20,21 @@ const resultat = computed(() => calcul.resultat?.resultat as { nq: number; nc: n
 // Les repères décrivent le dernier calcul, pas la saisie en cours : sans
 // recalcul, la saisie n'a pas encore de facteurs correspondants.
 const phiCalcule = computed(() => (calcul.resultat?.parametres as { phi: number } | undefined)?.phi)
+
+const parametresCopies = computed(() =>
+  phiCalcule.value !== undefined
+    ? [{ libelle: "Angle de frottement interne φ'", valeur: phiCalcule.value, unite: '°' }]
+    : [],
+)
+const resultatsCopies = computed(() =>
+  resultat.value
+    ? [
+        { libelle: 'Nq', valeur: resultat.value.nq.toFixed(2) },
+        { libelle: 'Nc', valeur: resultat.value.nc.toFixed(2) },
+        { libelle: 'Nγ', valeur: resultat.value.n_gamma.toFixed(2) },
+      ]
+    : [],
+)
 
 const chartData = computed(() => {
   if (!courbe.value) return null
@@ -148,10 +155,7 @@ const chartOptions = computed(() => ({
             <span class="result-card__tile-value">{{ resultat.n_gamma.toFixed(2) }}</span>
           </div>
         </div>
-        <button type="button" class="btn btn-ghost result-card__copy" @click="copier">
-          <Icon name="copy" :size="14" />
-          {{ copie ? 'Copié !' : 'Copier le résultat' }}
-        </button>
+        <BoutonCopierResultat :parametres="parametresCopies" :resultats="resultatsCopies" />
       </div>
     </div>
   </div>
@@ -248,8 +252,4 @@ const chartOptions = computed(() => ({
   font-size: 17px;
 }
 
-.result-card__copy {
-  width: fit-content;
-  color: var(--color-primary);
-}
 </style>
