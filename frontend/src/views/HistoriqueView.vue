@@ -39,12 +39,12 @@ function formaterDate(iso: string) {
       <p class="muted">Tes abaques récemment consultés</p>
     </div>
 
-    <p v-if="historique.chargement" class="skeleton-text">Chargement…</p>
+    <p v-if="historique.chargement && historique.entrees.length === 0" class="skeleton-text">Chargement…</p>
     <p v-else-if="historique.erreur" role="alert" class="alert">{{ historique.erreur }}</p>
     <p v-else-if="historique.entrees.length === 0" class="skeleton-text">Aucun abaque consulté récemment.</p>
 
     <template v-else>
-      <ul class="historique__list">
+      <ul class="historique__list" :aria-busy="historique.chargement">
         <li v-for="entree in historique.entrees" :key="entree.id" class="historique__item">
           <span class="historique__icon" :style="{ background: getCategoryStyle().tileBg }">
             <Icon :name="getCategoryStyle().icon" :size="20" :style="{ color: getCategoryStyle().iconColor }" :stroke-width="1.8" />

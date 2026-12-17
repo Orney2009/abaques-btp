@@ -63,6 +63,18 @@ describe('HistoriqueView', () => {
     expect(await screen.findByText('Abaque de la page 1')).toBeTruthy()
   })
 
+  it('garde le focus sur la pagination pendant le changement de page', async () => {
+    rendreHistorique()
+    await screen.findByText('Abaque de la page 1')
+
+    const suivante = screen.getByRole('button', { name: 'Page suivante' })
+    suivante.focus()
+    await fireEvent.click(suivante)
+    await screen.findByText('Abaque de la page 2')
+
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Page suivante' }))
+  })
+
   it('signale la page active', async () => {
     const { container } = rendreHistorique()
     await screen.findByText('Abaque de la page 1')
