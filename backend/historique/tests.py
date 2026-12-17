@@ -4,9 +4,9 @@ from django.contrib.auth import get_user_model
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
 from django.test import TransactionTestCase
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
-from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
 
@@ -70,48 +70,51 @@ class CalculerViewIntegrationTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(HistoriqueConsultation.objects.filter(utilisateur=self.utilisateur).count(), 1)
 
-    def calculer(self):
-        return self.client.post(reverse("abaque-calculer", args=[self.abaque.slug]), {"cle": "C25/30"}, format="json")
+    def calculer(self, abaque=None):
+        abaque = abaque or self.abaque
+        return self.client.post(reverse("abaque-calculer", args=[abaque.slug]), {"cle": "C25/30"}, format="json")
+
+    def historique(self):
+        return self.client.get(reverse("historique-list")).data
 
     def test_deux_calculs_sur_le_meme_abaque_donnent_une_seule_entree(self):
         self.client.force_authenticate(self.utilisateur)
         self.calculer()
-        premiere = self.client.get(reverse("historique-list")).data["results"][0]
+        premiere = self.historique()["results"][0]
 
         self.calculer()
 
-        response = self.client.get(reverse("historique-list"))
-        self.assertEqual(response.data["count"], 1)
-        self.assertEqual(response.data["results"][0]["id"], premiere["id"])
-        self.assertGreater(
-            parse_datetime(response.data["results"][0]["consulte_le"]), parse_datetime(premiere["consulte_le"])
-        )
+        historique = self.historique()
+        self.assertEqual(historique["count"], 1)
+        derniere = historique["results"][0]
+        self.assertEqual(derniere["id"], premiere["id"])
+        self.assertGreater(parse_datetime(derniere["consulte_le"]), parse_datetime(premiere["consulte_le"]))
 
     def test_un_nouveau_calcul_remonte_l_abaque_en_tete_de_liste(self):
         autre_abaque = creer_abaque(nom="Autre abaque (test)", slug="autre-abaque-test")
         AbaqueDonnee.objects.create(abaque=autre_abaque, cle="C25/30", valeurs={"fck": 25})
         self.client.force_authenticate(self.utilisateur)
         self.calculer()
-        self.client.post(reverse("abaque-calculer", args=[autre_abaque.slug]), {"cle": "C25/30"}, format="json")
+        self.calculer(autre_abaque)
 
         self.calculer()
 
-        slugs = [e["abaque"]["slug"] for e in self.client.get(reverse("historique-list")).data["results"]]
+        slugs = [e["abaque"]["slug"] for e in self.historique()["results"]]
         self.assertEqual(slugs, [self.abaque.slug, autre_abaque.slug])
 
     def test_entree_supprimee_reapparait_au_calcul_suivant(self):
         self.client.force_authenticate(self.utilisateur)
         self.calculer()
-        entree_id = self.client.get(reverse("historique-list")).data["results"][0]["id"]
+        entree_id = self.historique()["results"][0]["id"]
         self.assertEqual(
             self.client.delete(reverse("historique-detail", args=[entree_id])).status_code,
             status.HTTP_204_NO_CONTENT,
         )
-        self.assertEqual(self.client.get(reverse("historique-list")).data["count"], 0)
+        self.assertEqual(self.historique()["count"], 0)
 
         self.calculer()
 
-        self.assertEqual(self.client.get(reverse("historique-list")).data["count"], 1)
+        self.assertEqual(self.historique()["count"], 1)
 
     def test_calcul_anonyme_ne_cree_pas_d_entree(self):
         response = self.client.post(
@@ -162,21 +165,22 @@ class MigrationFusionDoublonsTests(TransactionTestCase):
     avant = [("historique", "0001_initial")]
     apres = [("historique", "0002_unique_utilisateur_abaque")]
 
-    def setUp(self):
+    @staticmethod
+    def migrer_vers(cible):
         executor = MigrationExecutor(connection)
-        executor.migrate(self.avant)
-        self.apps = executor.loader.project_state(self.avant).apps
+        cible = cible or executor.loader.graph.leaf_nodes()
+        executor.migrate(cible)
+        executor.loader.build_graph()
+        return executor.loader.project_state(cible).apps
+
+    def setUp(self):
+        self.apps = self.migrer_vers(self.avant)
 
     def tearDown(self):
-        executor = MigrationExecutor(connection)
-        executor.loader.build_graph()
-        executor.migrate(executor.loader.graph.leaf_nodes())
+        self.migrer_vers(None)
 
     def migrer(self):
-        executor = MigrationExecutor(connection)
-        executor.loader.build_graph()
-        executor.migrate(self.apres)
-        return executor.loader.project_state(self.apres).apps.get_model("historique", "HistoriqueConsultation")
+        return self.migrer_vers(self.apres).get_model("historique", "HistoriqueConsultation")
 
     def creer_entree(self, utilisateur, abaque, il_y_a, est_actif=True):
         Historique = self.apps.get_model("historique", "HistoriqueConsultation")
@@ -186,13 +190,13 @@ class MigrationFusionDoublonsTests(TransactionTestCase):
         return entree.id
 
     def test_garde_l_entree_visible_la_plus_recente_par_couple(self):
-        Utilisateur_ = self.apps.get_model("comptes", Utilisateur._meta.model_name)
-        Categorie_ = self.apps.get_model("catalogue", "Categorie")
-        Abaque_ = self.apps.get_model("catalogue", "Abaque")
-        moi = Utilisateur_.objects.create(email="moi@example.com", password="x")
-        autre = Utilisateur_.objects.create(email="autre@example.com", password="x")
-        categorie = Categorie_.objects.create(nom="Cat", slug="cat-migration")
-        abaque = Abaque_.objects.create(
+        UtilisateurHisto = self.apps.get_model(Utilisateur._meta.label)
+        CategorieHisto = self.apps.get_model("catalogue", "Categorie")
+        AbaqueHisto = self.apps.get_model("catalogue", "Abaque")
+        moi = UtilisateurHisto.objects.create(email="moi@example.com", password="x")
+        autre = UtilisateurHisto.objects.create(email="autre@example.com", password="x")
+        categorie = CategorieHisto.objects.create(nom="Cat", slug="cat-migration")
+        abaque = AbaqueHisto.objects.create(
             categorie=categorie, nom="A", slug="a-migration", type_interaction="valeur_derivee"
         )
         self.creer_entree(moi, abaque, timedelta(days=3))
