@@ -38,6 +38,7 @@ async function copier() {
       <Icon name="copy" :size="14" />
       {{ etat === 'copie' ? 'Copié !' : 'Copier le résultat' }}
     </button>
+    <span role="status" class="sr-only">{{ etat === 'copie' ? 'Résultat copié dans le presse-papiers.' : '' }}</span>
     <p v-if="etat === 'echec'" role="alert" class="alert">
       Copie impossible : le navigateur a refusé l'accès au presse-papiers. Sélectionne le résultat pour le copier à la
       main.

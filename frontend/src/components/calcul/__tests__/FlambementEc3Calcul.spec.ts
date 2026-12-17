@@ -115,6 +115,7 @@ describe('FlambementEc3Calcul', () => {
       ].join('\n'),
     )
     expect(await screen.findByRole('button', { name: 'Copié !' })).toBeTruthy()
+    expect(screen.getByRole('status').textContent).toBe('Résultat copié dans le presse-papiers.')
   })
 
   it('signale une copie refusée par le navigateur', async () => {
