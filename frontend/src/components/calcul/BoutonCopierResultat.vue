@@ -9,10 +9,7 @@ const catalogue = useCatalogueStore()
 
 const etat = ref<'attente' | 'copie' | 'echec'>('attente')
 
-watch(
-  () => [props.parametres, props.resultats],
-  () => (etat.value = 'attente'),
-)
+watch([() => props.parametres, () => props.resultats], () => (etat.value = 'attente'))
 
 async function copier() {
   const texte = texteResultat({
