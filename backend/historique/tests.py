@@ -162,13 +162,18 @@ class HistoriqueEndpointTests(APITestCase):
 
 
 class MigrationFusionDoublonsTests(TransactionTestCase):
-    avant = [("historique", "0001_initial")]
-    apres = [("historique", "0002_unique_utilisateur_abaque")]
+    avant = "0001_initial"
+    apres = "0002_unique_utilisateur_abaque"
 
     @staticmethod
-    def migrer_vers(cible=None):
+    def migrer_vers(migration_historique=None):
         executor = MigrationExecutor(connection)
-        cible = cible or executor.loader.graph.leaf_nodes()
+        cible = executor.loader.graph.leaf_nodes()
+        # Les autres apps restent à leur dernier état : leurs modèles
+        # historiques doivent connaître toutes les colonnes de la base
+        # (ex. Abaque.recherche, NOT NULL, ajoutée après historique/0001).
+        if migration_historique:
+            cible = [n for n in cible if n[0] != "historique"] + [("historique", migration_historique)]
         executor.migrate(cible)
         executor.loader.build_graph()
         return executor.loader.project_state(cible).apps
