@@ -35,10 +35,11 @@ const parametresCopies = computed(() =>
       ]
     : [],
 )
+const chiArrondi = computed(() => resultat.value?.chi.toFixed(3) ?? '')
 const resultatsCopies = computed(() =>
   resultat.value
     ? [
-        { libelle: 'χ (coefficient de réduction)', valeur: resultat.value.chi.toFixed(3) },
+        { libelle: 'χ (coefficient de réduction)', valeur: chiArrondi.value },
         { libelle: "α (facteur d'imperfection)", valeur: resultat.value.alpha },
       ]
     : [],
@@ -143,7 +144,7 @@ const chartOptions = computed(() => ({
 
       <div v-if="resultat" class="card-soft result-card">
         <span class="result-card__label">Résultat</span>
-        <span class="result-card__value">χ = {{ resultat.chi.toFixed(3) }}</span>
+        <span class="result-card__value">χ = {{ chiArrondi }}</span>
         <span class="result-card__hint">α (facteur d'imperfection) = {{ resultat.alpha }}</span>
         <span v-if="parametresCalcules" class="result-card__hint">
           pour λ̄ = {{ parametresCalcules.lambda_barre }} et la courbe {{ parametresCalcules.courbe }}

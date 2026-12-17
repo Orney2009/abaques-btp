@@ -26,7 +26,7 @@ const parametresCopies = computed(() =>
     ? [{ libelle: "Angle de frottement interne φ'", valeur: phiCalcule.value, unite: '°' }]
     : [],
 )
-const resultatsCopies = computed(() =>
+const resultatsFormates = computed(() =>
   resultat.value
     ? [
         { libelle: 'Nq', valeur: resultat.value.nq.toFixed(2) },
@@ -143,20 +143,12 @@ const chartOptions = computed(() => ({
       <div v-if="resultat" class="card-soft result-card">
         <span class="result-card__label">Résultat</span>
         <div class="result-card__grid">
-          <div class="result-card__tile">
-            <span class="result-card__tile-label">Nq</span>
-            <span class="result-card__tile-value">{{ resultat.nq.toFixed(2) }}</span>
-          </div>
-          <div class="result-card__tile">
-            <span class="result-card__tile-label">Nc</span>
-            <span class="result-card__tile-value">{{ resultat.nc.toFixed(2) }}</span>
-          </div>
-          <div class="result-card__tile">
-            <span class="result-card__tile-label">Nγ</span>
-            <span class="result-card__tile-value">{{ resultat.n_gamma.toFixed(2) }}</span>
+          <div v-for="grandeur in resultatsFormates" :key="grandeur.libelle" class="result-card__tile">
+            <span class="result-card__tile-label">{{ grandeur.libelle }}</span>
+            <span class="result-card__tile-value">{{ grandeur.valeur }}</span>
           </div>
         </div>
-        <BoutonCopierResultat :parametres="parametresCopies" :resultats="resultatsCopies" />
+        <BoutonCopierResultat :parametres="parametresCopies" :resultats="resultatsFormates" />
       </div>
     </div>
   </div>
