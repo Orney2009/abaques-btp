@@ -210,6 +210,17 @@ class TerzaghiMasqueTests(APITestCase):
         response = self.client.get(reverse("abaque-donnee-list-create", args=["terzaghi"]))
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 
+    def test_modification_des_donnees_refusee_meme_a_l_admin_api(self):
+        admin = Utilisateur.objects.create_superuser(email="admin@example.com", password="motdepasse123")
+        self.client.force_authenticate(admin)
+        donnee = AbaqueDonnee.objects.create(
+            abaque=Abaque.tous_les_objets.get(slug="terzaghi"), cle="30", valeurs={"phi": 30, "n_gamma": 20}
+        )
+        url = reverse("abaque-donnee-detail", args=["terzaghi", donnee.id])
+
+        self.assertEqual(self.client.patch(url, {"cle": "31"}, format="json").status_code, status.HTTP_404_NOT_FOUND)
+        self.assertEqual(self.client.delete(url).status_code, status.HTTP_404_NOT_FOUND)
+
     # Le stockage à manifeste de la prod exige collectstatic ; l'admin rend du HTML.
     @override_settings(STORAGES={"staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"}})
     def test_admin_django_peut_saisir_nγ_sur_l_abaque_masque(self):
