@@ -1,4 +1,5 @@
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
@@ -18,6 +19,14 @@ class SignalementAbaqueModelTests(APITestCase):
 
 
 class SignalementCreationTests(APITestCase):
+    # Le throttling des signalements compte les envois dans le cache : sans
+    # remise à zéro, un test hériterait des envois d'un autre.
+    def setUp(self):
+        cache.clear()
+
+    def tearDown(self):
+        cache.clear()
+
     def test_creation_par_un_anonyme(self):
         response = self.client.post(reverse("signalement-list-create"), {"message": "Abaque manquant : X"})
 
@@ -39,6 +48,49 @@ class SignalementCreationTests(APITestCase):
     def test_message_vide_refuse(self):
         response = self.client.post(reverse("signalement-list-create"), {"message": ""})
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_message_de_2000_caracteres_accepte(self):
+        response = self.client.post(reverse("signalement-list-create"), {"message": "x" * 2000})
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+
+    def test_message_trop_long_refuse_dans_l_enveloppe(self):
+        response = self.client.post(reverse("signalement-list-create"), {"message": "x" * 2001})
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(response.data["error"]["code"], "validation_error")
+        self.assertIn("message", response.data["error"]["details"])
+        self.assertFalse(SignalementAbaque.objects.exists())
+
+
+class SignalementThrottlingTests(APITestCase):
+    def setUp(self):
+        cache.clear()
+
+    def tearDown(self):
+        cache.clear()
+
+    def envoyer(self):
+        return self.client.post(reverse("signalement-list-create"), {"message": "Abaque manquant : X"})
+
+    def test_au_dela_du_quota_horaire_l_envoi_est_refuse(self):
+        for _ in range(5):
+            self.assertEqual(self.envoyer().status_code, status.HTTP_201_CREATED)
+
+        response = self.envoyer()
+
+        self.assertEqual(response.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
+        self.assertEqual(response.data["error"]["code"], "throttled")
+        self.assertEqual(SignalementAbaque.objects.count(), 5)
+
+    def test_la_liste_admin_n_est_pas_limitee_par_le_quota_des_envois(self):
+        admin = Utilisateur.objects.create_superuser(email="admin@example.com", password="motdepasse123")
+        self.client.force_authenticate(admin)
+        for _ in range(5):
+            self.envoyer()
+
+        response = self.client.get(reverse("signalement-list-create"))
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
 
 
 class SignalementListeTests(APITestCase):
