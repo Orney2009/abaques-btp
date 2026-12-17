@@ -42,7 +42,7 @@ export const useAuthStore = defineStore('auth', () => {
   async function rafraichir(): Promise<string> {
     if (!refreshToken.value) throw new Error('Aucun refresh token disponible')
     const { data } = await api.post('/auth/token/refresh/', { refresh: refreshToken.value })
-    definirTokens(data.access)
+    definirTokens(data.access, data.refresh)
     return data.access
   }
 
