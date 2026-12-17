@@ -265,37 +265,31 @@ class ClassesBoisEN338Tests(APITestCase):
              "D18", "D24", "D27", "D30", "D35", "D40", "D45", "D50", "D55", "D60", "D65", "D70", "D75", "D80"],
         )
 
-    def test_valeurs_de_reference_classes_c(self):
+    def test_valeurs_de_reference_de_toutes_les_classes(self):
         donnees = self.donnees_par_classe()
-        # (fm_k, ft0_k, fc0_k, E0_mean, rho_k) : valeurs qui ont changé depuis 2009, sauf C22.
+        # NF EN 338:2016, tableaux 1 (C) et 3 (D) : (fm_k, ft0_k, fc0_k, E0_mean, rho_k),
+        # sources dans docs/ecarts/AB-010-bois-en338-2016.md.
         attendus = {
-            "C14": (14, 7.2, 16, 7.0, 290),
-            "C22": (22, 13, 20, 10.0, 340),
-            "C24": (24, 14.5, 21, 11.0, 350),
-            "C30": (30, 19, 24, 12.0, 380),
-            "C50": (50, 33.5, 30, 16.0, 430),
+            "C14": (14, 7.2, 16, 7.0, 290), "C16": (16, 8.5, 17, 8.0, 310),
+            "C18": (18, 10, 18, 9.0, 320), "C20": (20, 11.5, 19, 9.5, 330),
+            "C22": (22, 13, 20, 10.0, 340), "C24": (24, 14.5, 21, 11.0, 350),
+            "C27": (27, 16.5, 22, 11.5, 360), "C30": (30, 19, 24, 12.0, 380),
+            "C35": (35, 22.5, 25, 13.0, 390), "C40": (40, 26, 27, 14.0, 400),
+            "C45": (45, 30, 29, 15.0, 410), "C50": (50, 33.5, 30, 16.0, 430),
+            "D18": (18, 11, 18, 9.5, 475), "D24": (24, 14, 21, 10.0, 485),
+            "D27": (27, 16, 22, 10.5, 510), "D30": (30, 18, 24, 11.0, 530),
+            "D35": (35, 21, 25, 12.0, 540), "D40": (40, 24, 27, 13.0, 550),
+            "D45": (45, 27, 29, 13.5, 580), "D50": (50, 30, 30, 14.0, 620),
+            "D55": (55, 33, 32, 15.5, 660), "D60": (60, 36, 33, 17.0, 700),
+            "D65": (65, 39, 35, 18.5, 750), "D70": (70, 42, 36, 20.0, 800),
+            "D75": (75, 45, 37, 22.0, 850), "D80": (80, 48, 38, 24.0, 900),
         }
+        self.assertEqual(set(donnees), set(attendus))
         for classe, (fm, ft, fc, e, rho) in attendus.items():
             with self.subTest(classe=classe):
                 self.assertEqual(
                     donnees[classe],
-                    {"essence": "resineux", "fm_k_mpa": fm, "ft0_k_mpa": ft, "fc0_k_mpa": fc,
-                     "E0_mean_gpa": e, "rho_k_kg_m3": rho},
-                )
-
-    def test_valeurs_de_reference_classes_d(self):
-        donnees = self.donnees_par_classe()
-        attendus = {
-            "D18": (18, 11, 18, 9.5, 475),
-            "D27": (27, 16, 22, 10.5, 510),
-            "D40": (40, 24, 27, 13.0, 550),
-            "D70": (70, 42, 36, 20.0, 800),
-            "D80": (80, 48, 38, 24.0, 900),
-        }
-        for classe, (fm, ft, fc, e, rho) in attendus.items():
-            with self.subTest(classe=classe):
-                self.assertEqual(
-                    donnees[classe],
-                    {"essence": "feuillu", "fm_k_mpa": fm, "ft0_k_mpa": ft, "fc0_k_mpa": fc,
+                    {"essence": "resineux" if classe.startswith("C") else "feuillu",
+                     "fm_k_mpa": fm, "ft0_k_mpa": ft, "fc0_k_mpa": fc,
                      "E0_mean_gpa": e, "rho_k_kg_m3": rho},
                 )
