@@ -1,0 +1,114 @@
+# #44, AB-010 : l'abaque bois passe de NF EN 338:2009 à NF EN 338:2016,
+# classes C (tableau 1) et D (tableau 3) ; les classes T (tableau 2) sont
+# hors périmètre (décision d'Orlando). La norme est payante : valeurs
+# recoupées sur au moins deux sources secondaires citant l'édition 2016,
+# listées dans docs/ecarts/AB-010-bois-en338-2016.md. Source unique
+# (Blueprints), retenue par Orlando : ft,0,k de D18, D24, D27, D45, D50,
+# D55, D65, D70, D75, D80 (règle EN 384 ft,0,k = 0,6·fm,k) et E0,mean de D27.
+#
+# Les lignes 2009 sont désactivées (est_actif) et non supprimées : elles
+# restent consultables dans l'admin et la migration inverse les rétablit.
+
+from django.db import migrations
+
+SLUG = "classes-bois-en338"
+
+RESINEUX = [
+    # (classe, fm_k, ft0_k, fc0_k, E0_mean_GPa, rho_k) — MPa sauf indiqué, rho_k en kg/m³
+    ("C14", 14, 7.2, 16, 7.0, 290),
+    ("C16", 16, 8.5, 17, 8.0, 310),
+    ("C18", 18, 10, 18, 9.0, 320),
+    ("C20", 20, 11.5, 19, 9.5, 330),
+    ("C22", 22, 13, 20, 10.0, 340),
+    ("C24", 24, 14.5, 21, 11.0, 350),
+    ("C27", 27, 16.5, 22, 11.5, 360),
+    ("C30", 30, 19, 24, 12.0, 380),
+    ("C35", 35, 22.5, 25, 13.0, 390),
+    ("C40", 40, 26, 27, 14.0, 400),
+    ("C45", 45, 30, 29, 15.0, 410),
+    ("C50", 50, 33.5, 30, 16.0, 430),
+]
+
+FEUILLUS = [
+    ("D18", 18, 11, 18, 9.5, 475),
+    ("D24", 24, 14, 21, 10.0, 485),
+    ("D27", 27, 16, 22, 10.5, 510),
+    ("D30", 30, 18, 24, 11.0, 530),
+    ("D35", 35, 21, 25, 12.0, 540),
+    ("D40", 40, 24, 27, 13.0, 550),
+    ("D45", 45, 27, 29, 13.5, 580),
+    ("D50", 50, 30, 30, 14.0, 620),
+    ("D55", 55, 33, 32, 15.5, 660),
+    ("D60", 60, 36, 33, 17.0, 700),
+    ("D65", 65, 39, 35, 18.5, 750),
+    ("D70", 70, 42, 36, 20.0, 800),
+    ("D75", 75, 45, 37, 22.0, 850),
+    ("D80", 80, 48, 38, 24.0, 900),
+]
+
+DESCRIPTION_2016 = (
+    "Classes de résistance du bois, résineux (C, tableau 1) et feuillus (D, tableau 3). "
+    "Sources : valeurs recoupées sur des publications qui reproduisent NF EN 338:2016 "
+    "(bibliothèque Blueprints, Swedish Wood 2022, manuel RTU, Informationsdienst Holz 2017…)."
+)
+DESCRIPTION_2009 = (
+    "Classes de résistance du bois, résineux (C) et feuillus (D). "
+    "Source : calculs-eurocodes.com/materiaux/bois (EN 338)."
+)
+
+
+def passer_a_2016(apps, schema_editor):
+    Abaque = apps.get_model("catalogue", "Abaque")
+    AbaqueDonnee = apps.get_model("calcul", "AbaqueDonnee")
+
+    abaque = Abaque.objects.filter(slug=SLUG).first()
+    if abaque is None:
+        return
+
+    Abaque.objects.filter(pk=abaque.pk).update(
+        reference_normative="NF EN 338:2016", description=DESCRIPTION_2016
+    )
+    AbaqueDonnee.objects.filter(abaque=abaque).update(est_actif=False)
+
+    ordre = 0
+    for essence, table in (("resineux", RESINEUX), ("feuillu", FEUILLUS)):
+        for classe, fmk, ft0k, fc0k, e0mean, rhok in table:
+            AbaqueDonnee.objects.create(
+                abaque=abaque,
+                cle=classe,
+                ordre=ordre,
+                valeurs={
+                    "essence": essence,
+                    "fm_k_mpa": fmk,
+                    "ft0_k_mpa": ft0k,
+                    "fc0_k_mpa": fc0k,
+                    "E0_mean_gpa": e0mean,
+                    "rho_k_kg_m3": rhok,
+                },
+            )
+            ordre += 1
+
+
+def revenir_a_2009(apps, schema_editor):
+    Abaque = apps.get_model("catalogue", "Abaque")
+    AbaqueDonnee = apps.get_model("calcul", "AbaqueDonnee")
+
+    abaque = Abaque.objects.filter(slug=SLUG).first()
+    if abaque is None:
+        return
+
+    AbaqueDonnee.objects.filter(abaque=abaque, est_actif=True).delete()
+    AbaqueDonnee.objects.filter(abaque=abaque).update(est_actif=True)
+    Abaque.objects.filter(pk=abaque.pk).update(
+        reference_normative="NF EN 338:2009", description=DESCRIPTION_2009
+    )
+
+
+class Migration(migrations.Migration):
+    dependencies = [
+        ("calcul", "0004_masquer_terzaghi"),
+    ]
+
+    operations = [
+        migrations.RunPython(passer_a_2016, revenir_a_2009),
+    ]
