@@ -160,3 +160,52 @@ class AbaqueEndpointTests(APITestCase):
     def test_categorie_non_supprimable_si_reference_par_un_abaque(self):
         with self.assertRaises(RestrictedError):
             self.categorie.delete()
+
+
+class AbaqueRechercheTests(APITestCase):
+    """Recherche `?q=` insensible aux accents et à la casse, sur le nom et la norme (AB-004)."""
+
+    def setUp(self):
+        self.categorie = creer_categorie()
+        # Termes absents des abaques seedés par migration, pour ne matcher qu'une entrée.
+        creer_abaque(
+            self.categorie,
+            nom="Abaque Écrouissage Zéphyr",
+            slug="ecrouissage-zephyr",
+            reference_normative="NF EN 9999-1 Tâble Ω",
+        )
+
+    def rechercher(self, q):
+        response = self.client.get(reverse("abaque-list-create"), {"q": q})
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        return [a["slug"] for a in response.data]
+
+    def test_terme_sans_accent_trouve_un_nom_accentue(self):
+        self.assertEqual(self.rechercher("zephyr"), ["ecrouissage-zephyr"])
+
+    def test_terme_en_majuscules_accentuees_trouve_le_nom(self):
+        self.assertEqual(self.rechercher("ÉCROUISSAGE"), ["ecrouissage-zephyr"])
+
+    def test_terme_accentue_trouve_un_nom_sans_accent(self):
+        creer_abaque(self.categorie, nom="Abaque Wombat", slug="abaque-wombat")
+        self.assertEqual(self.rechercher("wômbat"), ["abaque-wombat"])
+
+    def test_recherche_dans_la_reference_normative(self):
+        self.assertEqual(self.rechercher("en 9999"), ["ecrouissage-zephyr"])
+        self.assertEqual(self.rechercher("TABLE ω"), ["ecrouissage-zephyr"])
+
+    def test_modification_du_nom_met_la_recherche_a_jour(self):
+        admin = Utilisateur.objects.create_superuser(email="admin@example.com", password="motdepasse123")
+        self.client.force_authenticate(admin)
+        self.client.patch(reverse("abaque-detail", args=["ecrouissage-zephyr"]), {"nom": "Abaque Quokka"})
+
+        self.assertEqual(self.rechercher("quokka"), ["ecrouissage-zephyr"])
+        self.assertEqual(self.rechercher("zephyr"), [])
+
+    def test_abaques_seedes_trouvables_sans_accent(self):
+        self.assertIn("classes-beton-ec2", self.rechercher("BETON"))
+        self.assertIn("classes-beton-ec2", self.rechercher("1992-1-1"))
+
+    def test_champ_de_recherche_non_expose(self):
+        response = self.client.get(reverse("abaque-detail", args=["ecrouissage-zephyr"]))
+        self.assertNotIn("recherche", response.data)
