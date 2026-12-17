@@ -198,10 +198,11 @@ class MigrationFusionDoublonsTests(TransactionTestCase):
         self.creer_entree(moi, abaque, timedelta(days=3))
         plus_recente = self.creer_entree(moi, abaque, timedelta(days=1))
         self.creer_entree(moi, abaque, timedelta(hours=1), est_actif=False)
-        seule_de_l_autre = self.creer_entree(autre, abaque, timedelta(days=2), est_actif=False)
+        self.creer_entree(autre, abaque, timedelta(days=4), est_actif=False)
+        supprimee_la_plus_recente = self.creer_entree(autre, abaque, timedelta(days=2), est_actif=False)
 
         Historique = self.migrer()
 
         self.assertEqual(
-            set(Historique.objects.values_list("id", flat=True)), {plus_recente, seule_de_l_autre}
+            set(Historique.objects.values_list("id", flat=True)), {plus_recente, supprimee_la_plus_recente}
         )
