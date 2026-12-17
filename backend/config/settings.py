@@ -125,6 +125,16 @@ AUTH_USER_MODEL = "comptes.Utilisateur"
 # Django REST Framework
 # https://www.django-rest-framework.org/api-guide/settings/
 
+# AB-004 : seul usage du cache, les compteurs de throttling. En base pour que
+# les workers gunicorn partagent le même quota et qu'il survive à l'arrêt
+# automatique de la machine Fly. Table créée par `createcachetable`.
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+        "LOCATION": "cache_compteurs",
+    }
+}
+
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
         "rest_framework_simplejwt.authentication.JWTAuthentication",
@@ -134,10 +144,17 @@ REST_FRAMEWORK = {
     "EXCEPTION_HANDLER": "core.exceptions.gestionnaire_exceptions",
     # Pas de pagination globale (DTS section 6.1) — seul /historique/ est
     # paginé, via une pagination_class définie sur sa vue (L04).
-    # Throttling anti brute-force réservé à /auth/token/ (DTS section 6.1) —
-    # pas de DEFAULT_THROTTLE_CLASSES global, uniquement ce scope nommé.
+    # Pas de DEFAULT_THROTTLE_CLASSES global (DTS section 6.1), uniquement des
+    # scopes nommés : anti brute-force sur /auth/token/, anti-spam sur le POST
+    # public de /signalements/ (AB-003).
+    # Fly.io : fly-proxy ajoute l'IP réelle du client en dernier dans
+    # X-Forwarded-For. Sans NUM_PROXIES, DRF identifie le client par l'en-tête
+    # entier, qu'il peut forger pour échapper au throttling. Sans en-tête (dev
+    # local), DRF retombe sur REMOTE_ADDR.
+    "NUM_PROXIES": 1,
     "DEFAULT_THROTTLE_RATES": {
         "auth-token": "5/min",
+        "signalement-creation": "5/hour",
     },
 }
 

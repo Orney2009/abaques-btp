@@ -2,8 +2,14 @@ from rest_framework import serializers
 
 from .models import SignalementAbaque
 
+# Le POST est public : sans plafond, un envoi suffit à remplir la base (#31).
+# Valeur reprise par le maxlength de SignalementForm.vue (AB-003).
+LONGUEUR_MAX_MESSAGE = 2000
+
 
 class SignalementCreationSerializer(serializers.ModelSerializer):
+    message = serializers.CharField(max_length=LONGUEUR_MAX_MESSAGE)
+
     class Meta:
         model = SignalementAbaque
         fields = ["id", "message"]

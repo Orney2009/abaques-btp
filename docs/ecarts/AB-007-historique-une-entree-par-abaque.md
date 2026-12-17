@@ -30,7 +30,7 @@ Précisions d'implémentation :
 
 ## Propagation
 - [x] Code fait : `backend/historique/models.py` (contrainte `historique_unique_utilisateur_abaque`, `consulte_le` modifiable), `backend/historique/signals.py` (`update_or_create`), `backend/historique/migrations/0002_unique_utilisateur_abaque.py`
-- [x] Documentation portée : ligne n° 5 de `ECARTS_A_REPORTER.md` (DTS § 5.2)
+- [x] Documentation portée : ligne n° 10 de `ECARTS_A_REPORTER.md` (DTS § 5.2)
 - [x] Test qui fige la décision : `backend/historique/tests.py::CalculerViewIntegrationTests`, `::MigrationFusionDoublonsTests`
 - [x] CONTEXT.md : N/A
 - [x] ADR : N/A

@@ -39,12 +39,12 @@ function formaterDate(iso: string) {
       <p class="muted">Tes abaques récemment consultés</p>
     </div>
 
-    <p v-if="historique.chargement" class="skeleton-text">Chargement…</p>
+    <p v-if="historique.chargement && historique.entrees.length === 0" class="skeleton-text">Chargement…</p>
     <p v-else-if="historique.erreur" role="alert" class="alert">{{ historique.erreur }}</p>
     <p v-else-if="historique.entrees.length === 0" class="skeleton-text">Aucun abaque consulté récemment.</p>
 
     <template v-else>
-      <ul class="historique__list">
+      <ul class="historique__list" :aria-busy="historique.chargement">
         <li v-for="entree in historique.entrees" :key="entree.id" class="historique__item">
           <span class="historique__icon" :style="{ background: getCategoryStyle().tileBg }">
             <Icon :name="getCategoryStyle().icon" :size="20" :style="{ color: getCategoryStyle().iconColor }" :stroke-width="1.8" />
@@ -67,25 +67,27 @@ function formaterDate(iso: string) {
         </li>
       </ul>
 
-      <div class="historique__pagination">
+      <nav class="historique__pagination" aria-label="Pagination de l'historique">
         <button
           type="button"
           class="btn-icon"
+          aria-label="Page précédente"
           :disabled="!historique.aUnePagePrecedente"
           @click="pagePrecedente"
         >
           <Icon name="chevron-left" :size="15" />
         </button>
-        <span class="historique__page-current">{{ historique.page }}</span>
+        <span class="historique__page-current" aria-current="page"><span class="sr-only">Page </span>{{ historique.page }}</span>
         <button
           type="button"
           class="btn-icon"
+          aria-label="Page suivante"
           :disabled="!historique.aUnePageSuivante"
           @click="pageSuivante"
         >
           <Icon name="chevron-right" :size="15" />
         </button>
-      </div>
+      </nav>
     </template>
   </main>
 </template>
