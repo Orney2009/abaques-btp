@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { Line } from '@/lib/chartjs'
 import { useCalculStore } from '@/stores/calcul'
-import Icon from '@/components/common/Icon.vue'
+import BoutonCopierResultat from './BoutonCopierResultat.vue'
 
 const props = defineProps<{ slug: string }>()
 const calcul = useCalculStore()
@@ -11,30 +11,46 @@ const COURBES = ['a0', 'a', 'b', 'c', 'd']
 
 const lambdaBarre = ref('')
 const courbeChoisie = ref('b')
-const copie = ref(false)
 
 async function soumettre() {
-  copie.value = false
   await calcul.calculer(props.slug, { lambda_barre: lambdaBarre.value, courbe: courbeChoisie.value })
-}
-
-async function copier() {
-  if (!calcul.resultat?.resultat) return
-  await navigator.clipboard.writeText(JSON.stringify(calcul.resultat.resultat, null, 2))
-  copie.value = true
 }
 
 const courbePoints = computed(
   () => calcul.resultat?.courbe as Array<{ lambda_barre: number; chi: number }> | null,
 )
 const resultat = computed(() => calcul.resultat?.resultat as { chi: number; alpha: number } | undefined)
+// Le graphique et le repère décrivent le dernier calcul, pas la saisie en cours :
+// sans recalcul, la saisie n'a pas encore de χ correspondant.
+const parametresCalcules = computed(
+  () => calcul.resultat?.parametres as { lambda_barre: number; courbe: string } | undefined,
+)
+const courbeAffichee = computed(() => parametresCalcules.value?.courbe ?? courbeChoisie.value)
+
+const parametresCopies = computed(() =>
+  parametresCalcules.value
+    ? [
+        { libelle: 'Élancement réduit λ̄', valeur: parametresCalcules.value.lambda_barre },
+        { libelle: 'Courbe de flambement', valeur: parametresCalcules.value.courbe },
+      ]
+    : [],
+)
+const chiArrondi = computed(() => resultat.value?.chi.toFixed(3) ?? '')
+const resultatsCopies = computed(() =>
+  resultat.value
+    ? [
+        { libelle: 'χ (coefficient de réduction)', valeur: chiArrondi.value },
+        { libelle: "α (facteur d'imperfection)", valeur: resultat.value.alpha },
+      ]
+    : [],
+)
 
 const chartData = computed(() => {
   if (!courbePoints.value) return null
   return {
     datasets: [
       {
-        label: `Courbe ${courbeChoisie.value}`,
+        label: `Courbe ${courbeAffichee.value}`,
         data: courbePoints.value.map((p) => ({ x: p.lambda_barre, y: p.chi })),
         borderColor: '#c2540b',
         backgroundColor: '#c2540b',
@@ -47,6 +63,7 @@ const chartData = computed(() => {
 
 const chartOptions = computed(() => ({
   responsive: true,
+  maintainAspectRatio: false,
   scales: {
     x: { type: 'linear' as const, title: { display: true, text: 'λ̄ (élancement réduit)' } },
     y: { title: { display: true, text: 'χ (coefficient de réduction)' }, min: 0, max: 1.05 },
@@ -54,11 +71,11 @@ const chartOptions = computed(() => ({
   plugins: {
     legend: { display: false },
     annotation: {
-      annotations: resultat.value
+      annotations: resultat.value && parametresCalcules.value
         ? {
             point: {
               type: 'point' as const,
-              xValue: Number(lambdaBarre.value),
+              xValue: parametresCalcules.value.lambda_barre,
               yValue: resultat.value.chi,
               backgroundColor: '#c2540b',
               borderColor: 'white',
@@ -75,12 +92,7 @@ const chartOptions = computed(() => ({
 <template>
   <div class="calc-grid">
     <div class="card chart-card">
-      <div class="chart-card__head">
-        <span class="chart-card__title">Courbe de flambement — {{ courbeChoisie }}</span>
-        <div class="courbe-tabs">
-          <span v-for="c in COURBES" :key="c" class="courbe-tabs__item" :class="{ 'is-active': c === courbeChoisie }">{{ c }}</span>
-        </div>
-      </div>
+      <span class="chart-card__title">Courbe de flambement — {{ courbeAffichee }}</span>
 
       <p v-if="calcul.chargementCalcul" class="skeleton-text">Calcul en cours…</p>
       <p v-else-if="calcul.erreurCalcul" role="alert" class="alert">{{ calcul.erreurCalcul }}</p>
@@ -90,8 +102,7 @@ const chartOptions = computed(() => ({
       <p v-else class="skeleton-text">Renseigne un élancement réduit pour afficher la courbe.</p>
 
       <p class="chart-card__hint">
-        Le repère orange se positionne automatiquement sur la courbe à partir de la valeur d'élancement réduit
-        saisie ci-contre.
+        Le repère orange se place sur la courbe à chaque calcul, à partir de l'élancement réduit saisi ci-contre.
       </p>
     </div>
 
@@ -133,12 +144,12 @@ const chartOptions = computed(() => ({
 
       <div v-if="resultat" class="card-soft result-card">
         <span class="result-card__label">Résultat</span>
-        <span class="result-card__value">χ = {{ resultat.chi.toFixed(3) }}</span>
+        <span class="result-card__value">χ = {{ chiArrondi }}</span>
         <span class="result-card__hint">α (facteur d'imperfection) = {{ resultat.alpha }}</span>
-        <button type="button" class="btn btn-ghost result-card__copy" @click="copier">
-          <Icon name="copy" :size="14" />
-          {{ copie ? 'Copié !' : 'Copier le résultat' }}
-        </button>
+        <span v-if="parametresCalcules" class="result-card__hint">
+          pour λ̄ = {{ parametresCalcules.lambda_barre }} et la courbe {{ parametresCalcules.courbe }}
+        </span>
+        <BoutonCopierResultat class="result-card__copy" :parametres="parametresCopies" :resultats="resultatsCopies" />
       </div>
     </div>
   </div>
@@ -163,14 +174,6 @@ const chartOptions = computed(() => ({
   gap: 16px;
 }
 
-.chart-card__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
 .chart-card__title {
   font-family: var(--font-heading);
   font-weight: 700;
@@ -178,33 +181,22 @@ const chartOptions = computed(() => ({
 }
 
 .chart-card__canvas {
-  min-height: 320px;
+  /* Chart.js mesure ce parent quand maintainAspectRatio est désactivé : il
+     doit être positionné et n'avoir que le canvas pour enfant. */
+  position: relative;
+  height: 320px;
+}
+
+@media (max-width: 600px) {
+  .chart-card__canvas {
+    height: 280px;
+  }
 }
 
 .chart-card__hint {
   font-size: 12.5px;
   color: var(--color-text-muted);
   line-height: 1.5;
-}
-
-.courbe-tabs {
-  display: flex;
-  gap: 6px;
-}
-
-.courbe-tabs__item {
-  padding: 5px 10px;
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-soft);
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--color-text-muted-2);
-}
-
-.courbe-tabs__item.is-active {
-  background: var(--color-primary);
-  color: white;
-  font-weight: 700;
 }
 
 .form-column {
@@ -275,7 +267,5 @@ const chartOptions = computed(() => ({
 
 .result-card__copy {
   margin-top: 6px;
-  width: fit-content;
-  color: var(--color-primary);
 }
 </style>
