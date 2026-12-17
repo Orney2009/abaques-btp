@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { cleanup, fireEvent, render, screen } from '@testing-library/vue'
 import { api } from '@/services/api'
 import { useCatalogueStore, type Abaque } from '@/stores/catalogue'
+import { remplacerPressePapiers, restaurerPressePapiers } from './outils'
 import AbaqueValeurDerivee from '../AbaqueValeurDerivee.vue'
 
 const DONNEES = [
@@ -27,12 +28,12 @@ function afficher() {
 afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
+  restaurerPressePapiers()
 })
 
 describe('AbaqueValeurDerivee', () => {
   it('copie un résumé lisible de la classe choisie', async () => {
-    const writeText = vi.fn(async () => {})
-    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    const writeText = remplacerPressePapiers()
     vi.spyOn(api, 'post').mockResolvedValue({
       data: { parametres: { cle: 'C30/37' }, resultat: { fck_mpa: 30, Ecm_gpa: 33 }, courbe: null },
     })

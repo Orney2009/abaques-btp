@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { cleanup, fireEvent, render, screen } from '@testing-library/vue'
 import { api } from '@/services/api'
 import { useCatalogueStore, type Abaque } from '@/stores/catalogue'
+import { graphique, remplacerPressePapiers, restaurerPressePapiers } from './outils'
 import FlambementEc3Calcul from '../FlambementEc3Calcul.vue'
 
 // Chart.js ne peut pas dessiner dans jsdom (pas de contexte canvas) : le
@@ -17,10 +18,6 @@ vi.mock('@/lib/chartjs', async () => {
     }),
   }
 })
-
-function graphique() {
-  return JSON.parse(screen.getByTestId('graphique').textContent ?? '{}')
-}
 
 function reponseCalcul(lambdaBarre: number, courbe: string, chi: number) {
   return {
@@ -48,12 +45,6 @@ function afficher() {
   })
 }
 
-function pressePapiers(writeText: (texte: string) => Promise<void>) {
-  const espion = vi.fn(writeText)
-  Object.defineProperty(navigator, 'clipboard', { value: { writeText: espion }, configurable: true })
-  return espion
-}
-
 async function calculer(lambdaBarre: string) {
   await fireEvent.update(screen.getByLabelText('Élancement réduit λ̄'), lambdaBarre)
   await fireEvent.click(screen.getByRole('button', { name: 'Calculer' }))
@@ -62,6 +53,7 @@ async function calculer(lambdaBarre: string) {
 afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
+  restaurerPressePapiers()
 })
 
 describe('FlambementEc3Calcul', () => {
@@ -94,7 +86,7 @@ describe('FlambementEc3Calcul', () => {
     expect(graphique().options).toMatchObject({ responsive: true, maintainAspectRatio: false })
   })
   it('copie un résumé lisible du calcul : abaque, norme, paramètres et résultats', async () => {
-    const writeText = pressePapiers(async () => {})
+    const writeText = remplacerPressePapiers()
     vi.spyOn(api, 'post').mockResolvedValue(reponseCalcul(1.2, 'b', 0.47823))
     afficher()
     await calculer('1.2')
@@ -119,7 +111,7 @@ describe('FlambementEc3Calcul', () => {
   })
 
   it('signale une copie refusée par le navigateur', async () => {
-    pressePapiers(async () => {
+    remplacerPressePapiers(async () => {
       throw new DOMException('Refusé', 'NotAllowedError')
     })
     vi.spyOn(api, 'post').mockResolvedValue(reponseCalcul(1.2, 'b', 0.478))

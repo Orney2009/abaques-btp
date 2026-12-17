@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { cleanup, fireEvent, render, screen } from '@testing-library/vue'
 import { api } from '@/services/api'
 import { useCatalogueStore, type Abaque } from '@/stores/catalogue'
+import { graphique, remplacerPressePapiers, restaurerPressePapiers } from './outils'
 import TerzaghiCalcul from '../TerzaghiCalcul.vue'
 
 // Chart.js ne peut pas dessiner dans jsdom (pas de contexte canvas) : le
@@ -17,10 +18,6 @@ vi.mock('@/lib/chartjs', async () => {
     }),
   }
 })
-
-function graphique() {
-  return JSON.parse(screen.getByTestId('graphique').textContent ?? '{}')
-}
 
 const REPONSE_PHI_30 = {
   data: {
@@ -51,6 +48,7 @@ async function calculer(phi: string) {
 afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
+  restaurerPressePapiers()
 })
 
 describe('TerzaghiCalcul', () => {
@@ -67,8 +65,7 @@ describe('TerzaghiCalcul', () => {
     expect(reperes.n_gamma).toMatchObject({ xValue: 30, yValue: 15.67 })
   })
   it('copie un résumé lisible du calcul', async () => {
-    const writeText = vi.fn(async () => {})
-    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    const writeText = remplacerPressePapiers()
     vi.spyOn(api, 'post').mockResolvedValue(REPONSE_PHI_30)
     afficher()
     await calculer('30')
