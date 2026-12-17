@@ -5,6 +5,7 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 
 from .models import Abaque, Categorie
+from .recherche import normaliser
 
 Utilisateur = get_user_model()
 
@@ -205,6 +206,15 @@ class AbaqueRechercheTests(APITestCase):
     def test_abaques_seedes_trouvables_sans_accent(self):
         self.assertIn("classes-beton-ec2", self.rechercher("BETON"))
         self.assertIn("classes-beton-ec2", self.rechercher("1992-1-1"))
+
+    def test_chaque_abaque_en_base_est_trouvable_par_son_nom_et_sa_norme(self):
+        # Une migration de seed crée ses abaques sans passer par Abaque.save() :
+        # si elle oublie de remplir `recherche`, l'abaque devient introuvable.
+        for abaque in Abaque.objects.all():
+            with self.subTest(abaque=abaque.slug):
+                self.assertIn(abaque.slug, self.rechercher(normaliser(abaque.nom).upper()))
+                if abaque.reference_normative:
+                    self.assertIn(abaque.slug, self.rechercher(normaliser(abaque.reference_normative)))
 
     def test_champ_de_recherche_non_expose(self):
         response = self.client.get(reverse("abaque-detail", args=["ecrouissage-zephyr"]))
