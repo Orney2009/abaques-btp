@@ -81,4 +81,28 @@ describe('HistoriqueView', () => {
 
     expect(pageAnnoncee('Page 2').getAttribute('aria-current')).toBe('page')
   })
+
+  it('ignore la réponse d’une page quittée avant son arrivée', async () => {
+    let livrerPage3 = () => {}
+    simulerApi((config) => {
+      const numero = Number(config.params?.page ?? 1)
+      if (numero !== 3) return pageHistorique(numero)
+      return new Promise((resoudre) => {
+        livrerPage3 = () => resoudre(pageHistorique(3))
+      })
+    })
+    rendreHistorique()
+    await screen.findByText('Abaque de la page 1')
+    await fireEvent.click(screen.getByRole('button', { name: 'Page suivante' }))
+    await screen.findByText('Abaque de la page 2')
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Page suivante' }))
+    await fireEvent.click(screen.getByRole('button', { name: 'Page précédente' }))
+    await screen.findByText('Abaque de la page 1')
+    livrerPage3()
+    await new Promise((resoudre) => setTimeout(resoudre))
+
+    expect(screen.getByText('Abaque de la page 1')).toBeTruthy()
+    expect(pageAnnoncee('Page 1').getAttribute('aria-current')).toBe('page')
+  })
 })
