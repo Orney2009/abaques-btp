@@ -81,12 +81,7 @@ const chartOptions = computed(() => ({
 <template>
   <div class="calc-grid">
     <div class="card chart-card">
-      <div class="chart-card__head">
-        <span class="chart-card__title">Courbe de flambement — {{ courbeAffichee }}</span>
-        <div class="courbe-tabs">
-          <span v-for="c in COURBES" :key="c" class="courbe-tabs__item" :class="{ 'is-active': c === courbeChoisie }">{{ c }}</span>
-        </div>
-      </div>
+      <span class="chart-card__title">Courbe de flambement — {{ courbeAffichee }}</span>
 
       <p v-if="calcul.chargementCalcul" class="skeleton-text">Calcul en cours…</p>
       <p v-else-if="calcul.erreurCalcul" role="alert" class="alert">{{ calcul.erreurCalcul }}</p>
@@ -171,14 +166,6 @@ const chartOptions = computed(() => ({
   gap: 16px;
 }
 
-.chart-card__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
 .chart-card__title {
   font-family: var(--font-heading);
   font-weight: 700;
@@ -193,26 +180,6 @@ const chartOptions = computed(() => ({
   font-size: 12.5px;
   color: var(--color-text-muted);
   line-height: 1.5;
-}
-
-.courbe-tabs {
-  display: flex;
-  gap: 6px;
-}
-
-.courbe-tabs__item {
-  padding: 5px 10px;
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-soft);
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--color-text-muted-2);
-}
-
-.courbe-tabs__item.is-active {
-  background: var(--color-primary);
-  color: white;
-  font-weight: 700;
 }
 
 .form-column {

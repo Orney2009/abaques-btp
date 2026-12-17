@@ -64,4 +64,13 @@ describe('FlambementEc3Calcul', () => {
     expect(repere.yValue).toBe(0.478)
     expect(screen.getByText(/pour λ̄ = 1.2 et la courbe b/)).toBeTruthy()
   })
+
+  it("ne propose le choix de courbe qu'une fois, sous forme de boutons", async () => {
+    afficher()
+
+    for (const courbe of ['a0', 'a', 'b', 'c', 'd']) {
+      expect(screen.getAllByText(courbe)).toHaveLength(1)
+      expect(screen.getByRole('button', { name: courbe })).toBeTruthy()
+    }
+  })
 })
