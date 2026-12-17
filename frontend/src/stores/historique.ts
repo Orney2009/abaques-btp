@@ -24,19 +24,25 @@ export const useHistoriqueStore = defineStore('historique', () => {
   const chargement = ref(false)
   const erreur = ref('')
 
+  // La pagination reste cliquable pendant un chargement : seule la réponse de
+  // la dernière page demandée doit s'afficher, quel que soit l'ordre d'arrivée.
+  let derniereDemande = 0
+
   async function charger(numeroPage = 1) {
+    const demande = ++derniereDemande
     chargement.value = true
     erreur.value = ''
     try {
       const { data } = await api.get<ReponsePaginee>('/historique/', { params: { page: numeroPage } })
+      if (demande !== derniereDemande) return
       entrees.value = data.results
       page.value = numeroPage
       aUnePagePrecedente.value = data.previous !== null
       aUnePageSuivante.value = data.next !== null
     } catch {
-      erreur.value = "Impossible de charger l'historique pour le moment."
+      if (demande === derniereDemande) erreur.value = "Impossible de charger l'historique pour le moment."
     } finally {
-      chargement.value = false
+      if (demande === derniereDemande) chargement.value = false
     }
   }
 

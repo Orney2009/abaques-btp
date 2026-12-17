@@ -39,6 +39,7 @@ function lancerRecherche() {
       <h2 class="categories__title">Choisis ta catégorie</h2>
 
       <p v-if="catalogue.chargementCategories" class="skeleton-text">Chargement…</p>
+      <p v-else-if="catalogue.erreurCategories" role="alert" class="alert">{{ catalogue.erreurCategories }}</p>
       <div v-else class="categories__grid">
         <RouterLink
           v-for="categorie in catalogue.categories"
