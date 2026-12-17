@@ -1,5 +1,12 @@
+from datetime import timedelta
+
 from django.contrib.auth import get_user_model
+from django.db import connection
+from django.db.migrations.executor import MigrationExecutor
+from django.test import TransactionTestCase
 from django.urls import reverse
+from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from rest_framework import status
 from rest_framework.test import APITestCase
 
@@ -63,6 +70,52 @@ class CalculerViewIntegrationTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(HistoriqueConsultation.objects.filter(utilisateur=self.utilisateur).count(), 1)
 
+    def calculer(self, abaque=None):
+        abaque = abaque or self.abaque
+        return self.client.post(reverse("abaque-calculer", args=[abaque.slug]), {"cle": "C25/30"}, format="json")
+
+    def historique(self):
+        return self.client.get(reverse("historique-list")).data
+
+    def test_deux_calculs_sur_le_meme_abaque_donnent_une_seule_entree(self):
+        self.client.force_authenticate(self.utilisateur)
+        self.calculer()
+        premiere = self.historique()["results"][0]
+
+        self.calculer()
+
+        historique = self.historique()
+        self.assertEqual(historique["count"], 1)
+        derniere = historique["results"][0]
+        self.assertEqual(derniere["id"], premiere["id"])
+        self.assertGreater(parse_datetime(derniere["consulte_le"]), parse_datetime(premiere["consulte_le"]))
+
+    def test_un_nouveau_calcul_remonte_l_abaque_en_tete_de_liste(self):
+        autre_abaque = creer_abaque(nom="Autre abaque (test)", slug="autre-abaque-test")
+        AbaqueDonnee.objects.create(abaque=autre_abaque, cle="C25/30", valeurs={"fck": 25})
+        self.client.force_authenticate(self.utilisateur)
+        self.calculer()
+        self.calculer(autre_abaque)
+
+        self.calculer()
+
+        slugs = [e["abaque"]["slug"] for e in self.historique()["results"]]
+        self.assertEqual(slugs, [self.abaque.slug, autre_abaque.slug])
+
+    def test_entree_supprimee_reapparait_au_calcul_suivant(self):
+        self.client.force_authenticate(self.utilisateur)
+        self.calculer()
+        entree_id = self.historique()["results"][0]["id"]
+        self.assertEqual(
+            self.client.delete(reverse("historique-detail", args=[entree_id])).status_code,
+            status.HTTP_204_NO_CONTENT,
+        )
+        self.assertEqual(self.historique()["count"], 0)
+
+        self.calculer()
+
+        self.assertEqual(self.historique()["count"], 1)
+
     def test_calcul_anonyme_ne_cree_pas_d_entree(self):
         response = self.client.post(
             reverse("abaque-calculer", args=[self.abaque.slug]), {"cle": "C25/30"}, format="json"
@@ -106,3 +159,59 @@ class HistoriqueEndpointTests(APITestCase):
         response = self.client.delete(reverse("historique-detail", args=[autre_entree.id]))
 
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+
+class MigrationFusionDoublonsTests(TransactionTestCase):
+    avant = "0001_initial"
+    apres = "0002_unique_utilisateur_abaque"
+
+    @staticmethod
+    def migrer_vers(migration_historique=None):
+        executor = MigrationExecutor(connection)
+        cible = executor.loader.graph.leaf_nodes()
+        # Les autres apps restent à leur dernier état : leurs modèles
+        # historiques doivent connaître toutes les colonnes de la base
+        # (ex. Abaque.recherche, NOT NULL, ajoutée après historique/0001).
+        if migration_historique:
+            cible = [n for n in cible if n[0] != "historique"] + [("historique", migration_historique)]
+        executor.migrate(cible)
+        executor.loader.build_graph()
+        return executor.loader.project_state(cible).apps
+
+    def setUp(self):
+        self.apps = self.migrer_vers(self.avant)
+
+    def tearDown(self):
+        self.migrer_vers()
+
+    def migrer(self):
+        return self.migrer_vers(self.apres).get_model("historique", "HistoriqueConsultation")
+
+    def creer_entree(self, utilisateur, abaque, il_y_a, est_actif=True):
+        Historique = self.apps.get_model("historique", "HistoriqueConsultation")
+        entree = Historique.objects.create(utilisateur_id=utilisateur.id, abaque_id=abaque.id, est_actif=est_actif)
+        # consulte_le est en auto_now_add avant la migration : seul un UPDATE peut le fixer.
+        Historique.objects.filter(id=entree.id).update(consulte_le=timezone.now() - il_y_a)
+        return entree.id
+
+    def test_garde_l_entree_visible_la_plus_recente_par_couple(self):
+        UtilisateurHisto = self.apps.get_model(Utilisateur._meta.label)
+        CategorieHisto = self.apps.get_model("catalogue", "Categorie")
+        AbaqueHisto = self.apps.get_model("catalogue", "Abaque")
+        moi = UtilisateurHisto.objects.create(email="moi@example.com", password="x")
+        autre = UtilisateurHisto.objects.create(email="autre@example.com", password="x")
+        categorie = CategorieHisto.objects.create(nom="Cat", slug="cat-migration")
+        abaque = AbaqueHisto.objects.create(
+            categorie=categorie, nom="A", slug="a-migration", type_interaction="valeur_derivee"
+        )
+        self.creer_entree(moi, abaque, timedelta(days=3))
+        plus_recente = self.creer_entree(moi, abaque, timedelta(days=1))
+        self.creer_entree(moi, abaque, timedelta(hours=1), est_actif=False)
+        self.creer_entree(autre, abaque, timedelta(days=4), est_actif=False)
+        supprimee_la_plus_recente = self.creer_entree(autre, abaque, timedelta(days=2), est_actif=False)
+
+        Historique = self.migrer()
+
+        self.assertEqual(
+            set(Historique.objects.values_list("id", flat=True)), {plus_recente, supprimee_la_plus_recente}
+        )
