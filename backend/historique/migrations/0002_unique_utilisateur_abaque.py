@@ -17,7 +17,10 @@ def fusionner_doublons(apps, schema_editor):
         # L'ancien code, encore servi pendant le déploiement, pourrait
         # recréer un doublon entre ce nettoyage et l'ajout de la contrainte.
         # Le verrou bloque les écritures jusqu'à la fin de la migration.
+        # lock_timeout : derrière une transaction longue, la release échoue
+        # franchement, à relancer, au lieu de bloquer toutes les écritures.
         with schema_editor.connection.cursor() as cursor:
+            cursor.execute("SET LOCAL lock_timeout = '5s'")
             cursor.execute(f"LOCK TABLE {schema_editor.quote_name(table)} IN SHARE ROW EXCLUSIVE MODE")
 
     groupes = (
