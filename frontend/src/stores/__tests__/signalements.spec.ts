@@ -1,8 +1,10 @@
 import { AxiosError, type InternalAxiosRequestConfig } from 'axios'
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '@/services/api'
 import { useSignalementsStore } from '../signalements'
+
+const adaptateurParDefaut = api.defaults.adapter
 
 function repondre(status: number, data: unknown) {
   api.defaults.adapter = (config: InternalAxiosRequestConfig) => {
@@ -17,6 +19,11 @@ describe('useSignalementsStore().envoyer', () => {
     // Environnement Node : le store d'auth, lu par l'intercepteur de l'API, lit localStorage.
     vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {}, removeItem: () => {} })
     setActivePinia(createPinia())
+  })
+
+  afterEach(() => {
+    api.defaults.adapter = adaptateurParDefaut
+    vi.unstubAllGlobals()
   })
 
   it("marque le signalement comme envoyé quand l'API l'accepte", async () => {
