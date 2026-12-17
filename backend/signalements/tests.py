@@ -105,6 +105,7 @@ class SignalementThrottlingTests(APITestCase):
         self.client.force_authenticate(admin)
         for _ in range(5):
             self.envoyer()
+        self.assertEqual(self.envoyer().status_code, status.HTTP_429_TOO_MANY_REQUESTS)
 
         response = self.client.get(reverse("signalement-list-create"))
 
