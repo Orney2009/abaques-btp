@@ -1,4 +1,5 @@
 from django.contrib.auth import get_user_model
+from django.test import override_settings
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
@@ -208,6 +209,21 @@ class TerzaghiMasqueTests(APITestCase):
     def test_donnees_non_exposees(self):
         response = self.client.get(reverse("abaque-donnee-list-create", args=["terzaghi"]))
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+    # Le stockage à manifeste de la prod exige collectstatic ; l'admin rend du HTML.
+    @override_settings(STORAGES={"staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"}})
+    def test_admin_django_peut_saisir_nγ_sur_l_abaque_masque(self):
+        admin = Utilisateur.objects.create_superuser(email="admin@example.com", password="motdepasse123")
+        self.client.force_login(admin)
+        abaque = Abaque.tous_les_objets.get(slug="terzaghi")
+
+        response = self.client.post(
+            reverse("admin:calcul_abaquedonnee_add"),
+            {"abaque": abaque.pk, "cle": "30", "valeurs": '{"phi": 30, "n_gamma": 20}', "ordre": 0, "est_actif": "on"},
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_302_FOUND)
+        self.assertTrue(AbaqueDonnee.objects.filter(abaque=abaque, cle="30").exists())
 
     def test_reactivable_par_l_admin_sans_perte_de_donnees(self):
         abaque = Abaque.tous_les_objets.get(slug="terzaghi")
