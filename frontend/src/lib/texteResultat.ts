@@ -14,9 +14,9 @@ export interface ResultatACopier {
 /** Résumé en texte brut d'un calcul, prêt à coller dans une note de calcul. */
 export function texteResultat({ abaque, norme, parametres, resultats }: ResultatACopier): string {
   const ligne = ({ libelle, valeur, unite }: Grandeur) => `- ${libelle} : ${valeur}${unite ? ` ${unite}` : ''}`
+  const entete = [abaque, norme].filter(Boolean).join(' — ')
   return [
-    norme ? `${abaque} — ${norme}` : abaque,
-    '',
+    ...(entete ? [entete, ''] : []),
     'Paramètres',
     ...parametres.map(ligne),
     '',
