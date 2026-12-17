@@ -13,19 +13,29 @@ from .serializers import AbaqueDonneeSerializer
 from .signals import calcul_effectue
 
 
-class AbaqueDonneeListCreateView(generics.ListCreateAPIView):
+class AbaqueVisibleMixin:
+    """404 si l'abaque de l'URL est inconnu ou masqué (est_actif=False, AB-009)."""
+
+    def get_abaque(self):
+        return get_object_or_404(Abaque, slug=self.kwargs["slug"])
+
+    def get_queryset(self):
+        return AbaqueDonnee.objects.filter(abaque=self.get_abaque())
+
+
+class AbaqueDonneeListCreateView(AbaqueVisibleMixin, generics.ListCreateAPIView):
+    """Valeurs de référence d'un abaque visible ; 404 si l'abaque est inconnu ou masqué."""
+
     serializer_class = AbaqueDonneeSerializer
     permission_classes = (EstAdminOuLectureSeule,)
 
-    def get_queryset(self):
-        return AbaqueDonnee.objects.filter(abaque__slug=self.kwargs["slug"])
-
     def perform_create(self, serializer):
-        abaque = get_object_or_404(Abaque, slug=self.kwargs["slug"])
-        serializer.save(abaque=abaque)
+        serializer.save(abaque=self.get_abaque())
 
 
-class AbaqueDonneeDetailView(mixins.UpdateModelMixin, mixins.DestroyModelMixin, generics.GenericAPIView):
+class AbaqueDonneeDetailView(
+    AbaqueVisibleMixin, mixins.UpdateModelMixin, mixins.DestroyModelMixin, generics.GenericAPIView
+):
     """Pas de retrieve/PUT isolé : DTS section 6.2 ne liste que
     POST (sur la liste)/PATCH/DELETE pour gérer les valeurs de référence."""
 
@@ -33,9 +43,6 @@ class AbaqueDonneeDetailView(mixins.UpdateModelMixin, mixins.DestroyModelMixin, 
     permission_classes = (EstAdminOuLectureSeule,)
     lookup_url_kwarg = "donnee_id"
     http_method_names = ["patch", "delete", "options"]
-
-    def get_queryset(self):
-        return AbaqueDonnee.objects.filter(abaque__slug=self.kwargs["slug"])
 
     def patch(self, request, *args, **kwargs):
         return self.partial_update(request, *args, **kwargs)
