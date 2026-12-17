@@ -73,4 +73,11 @@ describe('FlambementEc3Calcul', () => {
       expect(screen.getByRole('button', { name: courbe })).toBeTruthy()
     }
   })
+  it('laisse la hauteur du graphique au conteneur plutôt qu\'au ratio largeur/hauteur', async () => {
+    vi.spyOn(api, 'post').mockResolvedValue(reponseCalcul(1.2, 'b', 0.478))
+    afficher()
+    await calculer('1.2')
+
+    expect(graphique().options).toMatchObject({ responsive: true, maintainAspectRatio: false })
+  })
 })

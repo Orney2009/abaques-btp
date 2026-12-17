@@ -53,6 +53,7 @@ const chartData = computed(() => {
 
 const chartOptions = computed(() => ({
   responsive: true,
+  maintainAspectRatio: false,
   scales: {
     x: { type: 'linear' as const, title: { display: true, text: 'λ̄ (élancement réduit)' } },
     y: { title: { display: true, text: 'χ (coefficient de réduction)' }, min: 0, max: 1.05 },
@@ -173,7 +174,16 @@ const chartOptions = computed(() => ({
 }
 
 .chart-card__canvas {
-  min-height: 320px;
+  /* Chart.js mesure ce parent quand maintainAspectRatio est désactivé : il
+     doit être positionné et n'avoir que le canvas pour enfant. */
+  position: relative;
+  height: 320px;
+}
+
+@media (max-width: 600px) {
+  .chart-card__canvas {
+    height: 280px;
+  }
 }
 
 .chart-card__hint {
