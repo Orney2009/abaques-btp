@@ -220,8 +220,9 @@ class TerzaghiMasqueTests(APITestCase):
         )
         url = reverse("abaque-donnee-detail", args=["terzaghi", donnee.id])
 
-        self.assertEqual(self.client.patch(url, {"cle": "31"}, format="json").status_code, status.HTTP_404_NOT_FOUND)
-        self.assertEqual(self.client.delete(url).status_code, status.HTTP_404_NOT_FOUND)
+        for response in (self.client.patch(url, {"cle": "31"}, format="json"), self.client.delete(url)):
+            self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+            self.assertEqual(response.data["error"]["code"], "not_found")
 
     # Le stockage à manifeste de la prod exige collectstatic ; l'admin rend du HTML.
     @override_settings(STORAGES={"staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"}})
