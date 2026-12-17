@@ -3,7 +3,7 @@ import { createPinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { cleanup, render, screen } from '@testing-library/vue'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { erreurReseau, simulerApi } from '@/services/__tests__/simulerApi'
+import { erreurHttp, erreurReseau, simulerApi } from '@/services/__tests__/simulerApi'
 import AccueilView from '../AccueilView.vue'
 
 function rendreAccueil() {
@@ -38,5 +38,18 @@ describe('AccueilView', () => {
 
     const alerte = await screen.findByRole('alert')
     expect(alerte.textContent).toBe('Impossible de charger les catégories pour le moment.')
+  })
+
+  it('affiche le message d’erreur renvoyé par l’API', async () => {
+    simulerApi((config) => {
+      throw erreurHttp(config, 429, {
+        error: { code: 'throttled', message: 'Trop de requêtes, réessaie dans une minute.', details: {} },
+      })
+    })
+
+    rendreAccueil()
+
+    const alerte = await screen.findByRole('alert')
+    expect(alerte.textContent).toBe('Trop de requêtes, réessaie dans une minute.')
   })
 })
