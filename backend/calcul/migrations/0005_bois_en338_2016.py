@@ -6,7 +6,7 @@
 # (Blueprints), retenue par Orlando : ft,0,k de D18, D24, D27, D45, D50,
 # D55, D65, D70, D75, D80 (règle EN 384 ft,0,k = 0,6·fm,k) et E0,mean de D27.
 #
-# Les lignes 2009 sont désactivées (est_actif) et non supprimées : elles
+# Les 20 lignes 2009 sont désactivées (est_actif) et non supprimées : elles
 # restent consultables dans l'admin et la migration inverse les rétablit.
 
 from django.db import migrations
@@ -46,6 +46,10 @@ FEUILLUS = [
     ("D80", 80, 48, 38, 24.0, 900),
 ]
 
+CLES_2016 = [ligne[0] for ligne in RESINEUX + FEUILLUS]
+CLES_2009 = ["C14", "C16", "C18", "C20", "C22", "C24", "C27", "C30", "C35", "C40", "C45", "C50",
+             "D18", "D24", "D30", "D35", "D40", "D50", "D60", "D70"]
+
 DESCRIPTION_2016 = (
     "Classes de résistance du bois, résineux (C, tableau 1) et feuillus (D, tableau 3). "
     "Sources : valeurs recoupées sur des publications qui reproduisent NF EN 338:2016 "
@@ -68,7 +72,7 @@ def passer_a_2016(apps, schema_editor):
     Abaque.objects.filter(pk=abaque.pk).update(
         reference_normative="NF EN 338:2016", description=DESCRIPTION_2016
     )
-    AbaqueDonnee.objects.filter(abaque=abaque).update(est_actif=False)
+    AbaqueDonnee.objects.filter(abaque=abaque, est_actif=True, cle__in=CLES_2009).update(est_actif=False)
 
     ordre = 0
     for essence, table in (("resineux", RESINEUX), ("feuillu", FEUILLUS)):
@@ -97,8 +101,11 @@ def revenir_a_2009(apps, schema_editor):
     if abaque is None:
         return
 
-    AbaqueDonnee.objects.filter(abaque=abaque, est_actif=True).delete()
-    AbaqueDonnee.objects.filter(abaque=abaque).update(est_actif=True)
+    # Limité aux clés des deux éditions pour épargner les autres saisies de
+    # l'admin. Limite assumée : une ligne 2009 qu'il aurait désactivée avant
+    # 0005 ne se distingue pas des autres et revient aussi.
+    AbaqueDonnee.objects.filter(abaque=abaque, est_actif=True, cle__in=CLES_2016).delete()
+    AbaqueDonnee.objects.filter(abaque=abaque, est_actif=False, cle__in=CLES_2009).update(est_actif=True)
     Abaque.objects.filter(pk=abaque.pk).update(
         reference_normative="NF EN 338:2009", description=DESCRIPTION_2009
     )
