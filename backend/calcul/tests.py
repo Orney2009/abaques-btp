@@ -270,6 +270,12 @@ class ClassesBoisEN338Tests(APITestCase):
         self.assertEqual(response.data["reference_normative"], "NF EN 338:2016")
         self.assertNotIn("2009", response.data["description"])
 
+    def test_recherche_par_norme_trouve_l_edition_2016(self):
+        # Champ `recherche` (AB-005) calculé par catalogue/0002 : 0005 doit le recalculer.
+        trouves = [a["slug"] for a in self.client.get(reverse("abaque-list-create"), {"q": "338:2016"}).data]
+        self.assertEqual(trouves, ["classes-bois-en338"])
+        self.assertEqual(self.client.get(reverse("abaque-list-create"), {"q": "338:2009"}).data, [])
+
     def test_classes_c_puis_d_dans_l_ordre_de_la_norme(self):
         response = self.client.get(reverse("abaque-donnee-list-create", args=["classes-bois-en338"]))
         cles = [d["cle"] for d in response.data]

@@ -11,6 +11,8 @@
 
 from django.db import migrations
 
+from catalogue.recherche import texte_recherche
+
 SLUG = "classes-bois-en338"
 
 RESINEUX = [
@@ -61,6 +63,14 @@ DESCRIPTION_2009 = (
 )
 
 
+def changer_reference(abaque, reference, description):
+    # update() ne passe pas par save() : `recherche` (nom + norme) se recalcule ici.
+    abaque.reference_normative = reference
+    abaque.description = description
+    abaque.recherche = texte_recherche(abaque, champs=("nom", "reference_normative"))
+    abaque.save(update_fields=["reference_normative", "description", "recherche"])
+
+
 def passer_a_2016(apps, schema_editor):
     Abaque = apps.get_model("catalogue", "Abaque")
     AbaqueDonnee = apps.get_model("calcul", "AbaqueDonnee")
@@ -70,9 +80,7 @@ def passer_a_2016(apps, schema_editor):
     if abaque is None or abaque.reference_normative == "NF EN 338:2016":
         return
 
-    Abaque.objects.filter(pk=abaque.pk).update(
-        reference_normative="NF EN 338:2016", description=DESCRIPTION_2016
-    )
+    changer_reference(abaque, "NF EN 338:2016", DESCRIPTION_2016)
     AbaqueDonnee.objects.filter(abaque=abaque, est_actif=True, cle__in=CLES_2009).update(est_actif=False)
 
     ordre = 0
@@ -109,14 +117,15 @@ def revenir_a_2009(apps, schema_editor):
     # ramène quand même en 2009.
     AbaqueDonnee.objects.filter(abaque=abaque, est_actif=True, cle__in=CLES_2016).delete()
     AbaqueDonnee.objects.filter(abaque=abaque, est_actif=False, cle__in=CLES_2009).update(est_actif=True)
-    Abaque.objects.filter(pk=abaque.pk).update(
-        reference_normative="NF EN 338:2009", description=DESCRIPTION_2009
-    )
+    changer_reference(abaque, "NF EN 338:2009", DESCRIPTION_2009)
 
 
 class Migration(migrations.Migration):
     dependencies = [
         ("calcul", "0004_masquer_terzaghi"),
+        # En prod, catalogue/0002 (champ `recherche`, AB-005) est déjà appliquée :
+        # on la place avant pour que ce cas soit aussi celui des tests.
+        ("catalogue", "0002_abaque_recherche"),
     ]
 
     operations = [
