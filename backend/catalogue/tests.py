@@ -195,13 +195,30 @@ class AbaqueRechercheTests(APITestCase):
         self.assertEqual(self.rechercher("en 9999"), ["ecrouissage-zephyr"])
         self.assertEqual(self.rechercher("TABLE ω"), ["ecrouissage-zephyr"])
 
-    def test_modification_du_nom_met_la_recherche_a_jour(self):
+    def modifier_en_admin(self, donnees):
         admin = Utilisateur.objects.create_superuser(email="admin@example.com", password="motdepasse123")
         self.client.force_authenticate(admin)
-        self.client.patch(reverse("abaque-detail", args=["ecrouissage-zephyr"]), {"nom": "Abaque Quokka"})
+        response = self.client.patch(reverse("abaque-detail", args=["ecrouissage-zephyr"]), donnees)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+    def test_modification_du_nom_met_la_recherche_a_jour(self):
+        self.modifier_en_admin({"nom": "Abaque Quokka"})
 
         self.assertEqual(self.rechercher("quokka"), ["ecrouissage-zephyr"])
         self.assertEqual(self.rechercher("zephyr"), [])
+
+    def test_modification_de_la_norme_met_la_recherche_a_jour(self):
+        self.modifier_en_admin({"reference_normative": "NF EN 8888"})
+
+        self.assertEqual(self.rechercher("en 8888"), ["ecrouissage-zephyr"])
+        self.assertEqual(self.rechercher("9999"), [])
+
+    def test_enregistrement_partiel_du_nom_met_la_recherche_a_jour(self):
+        abaque = Abaque.objects.get(slug="ecrouissage-zephyr")
+        abaque.nom = "Abaque Pangolin"
+        abaque.save(update_fields=["nom"])
+
+        self.assertEqual(self.rechercher("pangolin"), ["ecrouissage-zephyr"])
 
     def test_abaques_seedes_trouvables_sans_accent(self):
         self.assertIn("classes-beton-ec2", self.rechercher("BETON"))
