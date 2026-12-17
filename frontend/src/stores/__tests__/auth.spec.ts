@@ -1,11 +1,9 @@
 // @vitest-environment jsdom
-import { AxiosError, type InternalAxiosRequestConfig } from 'axios'
 import { createPinia, setActivePinia } from 'pinia'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { api } from '@/services/api'
+import { erreurHttp, simulerApi } from '@/services/__tests__/simulerApi'
 import { useAuthStore } from '../auth'
-
-const adapterOrigine = api.defaults.adapter
 
 describe('store auth', () => {
   let refreshEnvoyes: string[]
@@ -19,7 +17,7 @@ describe('store auth', () => {
     historiqueServi = []
     accessValide = null
     let rotation = 0
-    api.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
+    simulerApi((config) => {
       let data: unknown = {}
       if (config.url === '/auth/token/') {
         accessValide = 'access-0'
@@ -33,18 +31,11 @@ describe('store auth', () => {
       }
       if (config.url === '/historique/') {
         const authorization = String(config.headers.Authorization)
-        if (authorization !== `Bearer ${accessValide}`) {
-          const reponse = { data: {}, status: 401, statusText: 'Unauthorized', headers: {}, config }
-          throw new AxiosError('Unauthorized', AxiosError.ERR_BAD_REQUEST, config, null, reponse)
-        }
+        if (authorization !== `Bearer ${accessValide}`) throw erreurHttp(config, 401)
         historiqueServi.push(authorization)
       }
-      return { data, status: 200, statusText: 'OK', headers: {}, config }
-    }
-  })
-
-  afterEach(() => {
-    api.defaults.adapter = adapterOrigine
+      return data
+    })
   })
 
   it('renouvelle la session avec le refresh token reçu lors de la rotation', async () => {

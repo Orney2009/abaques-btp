@@ -1,13 +1,10 @@
 // @vitest-environment jsdom
-import type { InternalAxiosRequestConfig } from 'axios'
 import { createPinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { cleanup, fireEvent, render, screen } from '@testing-library/vue'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { api } from '@/services/api'
+import { simulerApi } from '@/services/__tests__/simulerApi'
 import HistoriqueView from '../HistoriqueView.vue'
-
-const adapterOrigine = api.defaults.adapter
 
 function pageHistorique(numero: number) {
   return {
@@ -38,19 +35,10 @@ function rendreHistorique() {
 describe('HistoriqueView', () => {
   beforeEach(() => {
     localStorage.clear()
-    api.defaults.adapter = async (config: InternalAxiosRequestConfig) => ({
-      data: pageHistorique(Number(config.params?.page ?? 1)),
-      status: 200,
-      statusText: 'OK',
-      headers: {},
-      config,
-    })
+    simulerApi((config) => pageHistorique(Number(config.params?.page ?? 1)))
   })
 
-  afterEach(() => {
-    cleanup()
-    api.defaults.adapter = adapterOrigine
-  })
+  afterEach(cleanup)
 
   it('nomme les boutons de pagination pour les lecteurs d’écran', async () => {
     rendreHistorique()

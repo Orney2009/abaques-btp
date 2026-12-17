@@ -1,13 +1,10 @@
 // @vitest-environment jsdom
-import { AxiosError, type InternalAxiosRequestConfig } from 'axios'
 import { createPinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { cleanup, render, screen } from '@testing-library/vue'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { api } from '@/services/api'
+import { erreurReseau, simulerApi } from '@/services/__tests__/simulerApi'
 import AccueilView from '../AccueilView.vue'
-
-const adapterOrigine = api.defaults.adapter
 
 function rendreAccueil() {
   const router = createRouter({
@@ -22,19 +19,10 @@ function rendreAccueil() {
 
 describe('AccueilView', () => {
   beforeEach(() => localStorage.clear())
-  afterEach(() => {
-    cleanup()
-    api.defaults.adapter = adapterOrigine
-  })
+  afterEach(cleanup)
 
   it('affiche les catégories renvoyées par l’API', async () => {
-    api.defaults.adapter = async (config: InternalAxiosRequestConfig) => ({
-      data: [{ id: '1', nom: 'Béton armé', slug: 'beton-arme', ordre_affichage: 1 }],
-      status: 200,
-      statusText: 'OK',
-      headers: {},
-      config,
-    })
+    simulerApi(() => [{ id: '1', nom: 'Béton armé', slug: 'beton-arme', ordre_affichage: 1 }])
 
     rendreAccueil()
 
@@ -42,9 +30,9 @@ describe('AccueilView', () => {
   })
 
   it('affiche un message quand l’API est injoignable', async () => {
-    api.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
-      throw new AxiosError('Network Error', AxiosError.ERR_NETWORK, config)
-    }
+    simulerApi((config) => {
+      throw erreurReseau(config)
+    })
 
     rendreAccueil()
 
