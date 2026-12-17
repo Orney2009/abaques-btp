@@ -104,7 +104,9 @@ def revenir_a_2009(apps, schema_editor):
 
     # Limité aux clés des deux éditions pour épargner les autres saisies de
     # l'admin. Limite assumée : une ligne 2009 qu'il aurait désactivée avant
-    # 0005 ne se distingue pas des autres et revient aussi.
+    # 0005 ne se distingue pas des autres et revient aussi ; de même, si la
+    # base était déjà en 2016 avant 0005 (garde ci-dessus), l'inverse la
+    # ramène quand même en 2009.
     AbaqueDonnee.objects.filter(abaque=abaque, est_actif=True, cle__in=CLES_2016).delete()
     AbaqueDonnee.objects.filter(abaque=abaque, est_actif=False, cle__in=CLES_2009).update(est_actif=True)
     Abaque.objects.filter(pk=abaque.pk).update(
