@@ -66,7 +66,8 @@ def passer_a_2016(apps, schema_editor):
     AbaqueDonnee = apps.get_model("calcul", "AbaqueDonnee")
 
     abaque = Abaque.objects.filter(slug=SLUG).first()
-    if abaque is None:
+    # Déjà en 2016 (saisie manuelle dans l'admin) : recréer les lignes ferait des doublons.
+    if abaque is None or abaque.reference_normative == "NF EN 338:2016":
         return
 
     Abaque.objects.filter(pk=abaque.pk).update(
