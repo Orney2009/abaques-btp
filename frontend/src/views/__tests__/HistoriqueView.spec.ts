@@ -47,7 +47,7 @@ describe('HistoriqueView', () => {
 
   afterEach(cleanup)
 
-  it('nomme les boutons de pagination pour les lecteurs d’écran', async () => {
+  it('navigue entre les pages avec des boutons nommés', async () => {
     rendreHistorique()
     await screen.findByText('Abaque de la page 1')
 
