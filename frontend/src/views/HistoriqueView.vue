@@ -67,25 +67,27 @@ function formaterDate(iso: string) {
         </li>
       </ul>
 
-      <div class="historique__pagination">
+      <nav class="historique__pagination" aria-label="Pagination de l'historique">
         <button
           type="button"
           class="btn-icon"
+          aria-label="Page précédente"
           :disabled="!historique.aUnePagePrecedente"
           @click="pagePrecedente"
         >
           <Icon name="chevron-left" :size="15" />
         </button>
-        <span class="historique__page-current">{{ historique.page }}</span>
+        <span class="historique__page-current" aria-current="page">{{ historique.page }}</span>
         <button
           type="button"
           class="btn-icon"
+          aria-label="Page suivante"
           :disabled="!historique.aUnePageSuivante"
           @click="pageSuivante"
         >
           <Icon name="chevron-right" :size="15" />
         </button>
-      </div>
+      </nav>
     </template>
   </main>
 </template>
