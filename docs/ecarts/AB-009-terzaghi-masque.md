@@ -29,7 +29,7 @@ Effets : absent de `/abaques/` (liste, filtre par catégorie, recherche `?q=`) e
 Réactivation, une fois la table Nγ saisie : dans l'admin Django, cocher `est_actif` sur la catégorie « Sols » puis sur l'abaque « Capacité portante Terzaghi ». Les données Nγ se saisissent avant, via l'admin `AbaqueDonnee` ou `POST /abaques/terzaghi/donnees/` (refusé tant que l'abaque est masqué, d'où l'admin).
 
 ## Propagation
-- [x] Code fait : `backend/calcul/migrations/0004_masquer_terzaghi.py`, `backend/calcul/views.py` (`AbaqueDonneeListCreateView` renvoie 404 pour un abaque masqué)
+- [x] Code fait : `backend/calcul/migrations/0004_masquer_terzaghi.py`, `backend/calcul/views.py` (`AbaqueVisibleMixin` : 404 sur `/donnees/` et `/donnees/{id}/` d'un abaque masqué), `backend/calcul/admin.py` (le formulaire `AbaqueDonnee` propose les abaques masqués)
 - [x] Documentation portée : lignes n° 6 et 8 du registre des écarts à reporter
 - [x] Test qui fige la décision : `backend/calcul/tests.py::TerzaghiMasqueTests`
 - [x] CONTEXT.md : N/A
