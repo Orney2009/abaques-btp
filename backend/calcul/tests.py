@@ -306,3 +306,11 @@ class ClassesBoisEN338Tests(APITestCase):
                      "fm_k_mpa": fm, "ft0_k_mpa": ft, "fc0_k_mpa": fc,
                      "E0_mean_gpa": e, "rho_k_kg_m3": rho},
                 )
+
+    def test_lignes_2009_conservees_mais_desactivees(self):
+        lignes = AbaqueDonnee.tous_les_objets.filter(abaque__slug="classes-bois-en338")
+        self.assertEqual(lignes.filter(est_actif=True).count(), 26)
+        anciennes = lignes.filter(est_actif=False)
+        self.assertEqual(anciennes.count(), 20)
+        # Valeur 2009 de C24 (ft,0,k = 14), passée à 14,5 en 2016.
+        self.assertEqual(anciennes.get(cle="C24").valeurs["ft0_k_mpa"], 14)
