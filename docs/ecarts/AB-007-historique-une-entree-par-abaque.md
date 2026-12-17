@@ -25,6 +25,7 @@ Option A, retenue par Orlando le 2026-12-17.
 Précisions d'implémentation :
 - La contrainte porte aussi sur les entrées supprimées logiquement. Une entrée retirée par l'utilisateur reste en base (`est_actif = False`) ; un nouveau calcul sur le même abaque la réactive et remet sa date à jour, sans en créer une seconde.
 - La migration garde, par couple, l'entrée visible la plus récente, ou à défaut la plus récente des entrées supprimées. Les autres sont effacées.
+- Déploiement (D-1, option A retenue par Orlando le 2026-12-17) : la `release_command` de Fly pose la contrainte avant le remplacement des machines. Pendant cette bascule (quelques secondes à une minute), l'ancien code fait encore `objects.create` : un utilisateur connecté qui relance un abaque déjà dans son historique peut recevoir une erreur 500 sur `POST /calculer/`. La fenêtre est acceptée, plutôt qu'un déploiement en deux temps.
 - `id` d'une entrée reste stable d'un calcul à l'autre : un `DELETE /historique/{id}/` vise toujours la bonne ligne.
 
 ## Propagation
