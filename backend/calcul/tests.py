@@ -205,10 +205,12 @@ class TerzaghiMasqueTests(APITestCase):
     def test_calcul_refuse(self):
         response = self.client.post(reverse("abaque-calculer", args=["terzaghi"]), {"phi": 30}, format="json")
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+        self.assertEqual(response.data["error"]["code"], "not_found")
 
     def test_donnees_non_exposees(self):
         response = self.client.get(reverse("abaque-donnee-list-create", args=["terzaghi"]))
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+        self.assertEqual(response.data["error"]["code"], "not_found")
 
     def test_modification_des_donnees_refusee_meme_a_l_admin_api(self):
         admin = Utilisateur.objects.create_superuser(email="admin@example.com", password="motdepasse123")
