@@ -25,6 +25,9 @@ const courbe = computed(
   () => calcul.resultat?.courbe as Array<{ phi: number; nq: number; nc: number; n_gamma: number }> | null,
 )
 const resultat = computed(() => calcul.resultat?.resultat as { nq: number; nc: number; n_gamma: number } | undefined)
+// Les repères décrivent le dernier calcul, pas la saisie en cours : sans
+// recalcul, la saisie n'a pas encore de facteurs correspondants.
+const phiCalcule = computed(() => (calcul.resultat?.parametres as { phi: number } | undefined)?.phi)
 
 const chartData = computed(() => {
   if (!courbe.value) return null
@@ -64,11 +67,11 @@ const chartOptions = computed(() => ({
   plugins: {
     legend: { position: 'top' as const },
     annotation: {
-      annotations: resultat.value
+      annotations: resultat.value && phiCalcule.value !== undefined
         ? {
             nq: {
               type: 'point' as const,
-              xValue: Number(phi.value),
+              xValue: phiCalcule.value,
               yValue: resultat.value.nq,
               backgroundColor: '#c2540b',
               borderColor: 'white',
@@ -77,7 +80,7 @@ const chartOptions = computed(() => ({
             },
             nc: {
               type: 'point' as const,
-              xValue: Number(phi.value),
+              xValue: phiCalcule.value,
               yValue: resultat.value.nc,
               backgroundColor: '#3457a6',
               borderColor: 'white',
@@ -86,7 +89,7 @@ const chartOptions = computed(() => ({
             },
             n_gamma: {
               type: 'point' as const,
-              xValue: Number(phi.value),
+              xValue: phiCalcule.value,
               yValue: resultat.value.n_gamma,
               backgroundColor: '#a64534',
               borderColor: 'white',
@@ -113,7 +116,7 @@ const chartOptions = computed(() => ({
       <p v-else class="skeleton-text">Renseigne un angle de frottement interne pour afficher les courbes.</p>
 
       <p class="chart-card__hint">
-        Les repères se positionnent automatiquement sur les courbes à partir de la valeur φ' saisie ci-contre.
+        Les repères se placent sur les courbes à chaque calcul, à partir de la valeur φ' saisie ci-contre.
       </p>
     </div>
 

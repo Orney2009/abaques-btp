@@ -28,13 +28,19 @@ const courbePoints = computed(
   () => calcul.resultat?.courbe as Array<{ lambda_barre: number; chi: number }> | null,
 )
 const resultat = computed(() => calcul.resultat?.resultat as { chi: number; alpha: number } | undefined)
+// Le graphique et le repère décrivent le dernier calcul, pas la saisie en cours :
+// sans recalcul, la saisie n'a pas encore de χ correspondant.
+const parametresCalcules = computed(
+  () => calcul.resultat?.parametres as { lambda_barre: number; courbe: string } | undefined,
+)
+const courbeAffichee = computed(() => parametresCalcules.value?.courbe ?? courbeChoisie.value)
 
 const chartData = computed(() => {
   if (!courbePoints.value) return null
   return {
     datasets: [
       {
-        label: `Courbe ${courbeChoisie.value}`,
+        label: `Courbe ${courbeAffichee.value}`,
         data: courbePoints.value.map((p) => ({ x: p.lambda_barre, y: p.chi })),
         borderColor: '#c2540b',
         backgroundColor: '#c2540b',
@@ -54,11 +60,11 @@ const chartOptions = computed(() => ({
   plugins: {
     legend: { display: false },
     annotation: {
-      annotations: resultat.value
+      annotations: resultat.value && parametresCalcules.value
         ? {
             point: {
               type: 'point' as const,
-              xValue: Number(lambdaBarre.value),
+              xValue: parametresCalcules.value.lambda_barre,
               yValue: resultat.value.chi,
               backgroundColor: '#c2540b',
               borderColor: 'white',
@@ -76,7 +82,7 @@ const chartOptions = computed(() => ({
   <div class="calc-grid">
     <div class="card chart-card">
       <div class="chart-card__head">
-        <span class="chart-card__title">Courbe de flambement — {{ courbeChoisie }}</span>
+        <span class="chart-card__title">Courbe de flambement — {{ courbeAffichee }}</span>
         <div class="courbe-tabs">
           <span v-for="c in COURBES" :key="c" class="courbe-tabs__item" :class="{ 'is-active': c === courbeChoisie }">{{ c }}</span>
         </div>
@@ -90,8 +96,7 @@ const chartOptions = computed(() => ({
       <p v-else class="skeleton-text">Renseigne un élancement réduit pour afficher la courbe.</p>
 
       <p class="chart-card__hint">
-        Le repère orange se positionne automatiquement sur la courbe à partir de la valeur d'élancement réduit
-        saisie ci-contre.
+        Le repère orange se place sur la courbe à chaque calcul, à partir de l'élancement réduit saisi ci-contre.
       </p>
     </div>
 
@@ -135,6 +140,9 @@ const chartOptions = computed(() => ({
         <span class="result-card__label">Résultat</span>
         <span class="result-card__value">χ = {{ resultat.chi.toFixed(3) }}</span>
         <span class="result-card__hint">α (facteur d'imperfection) = {{ resultat.alpha }}</span>
+        <span v-if="parametresCalcules" class="result-card__hint">
+          pour λ̄ = {{ parametresCalcules.lambda_barre }} et la courbe {{ parametresCalcules.courbe }}
+        </span>
         <button type="button" class="btn btn-ghost result-card__copy" @click="copier">
           <Icon name="copy" :size="14" />
           {{ copie ? 'Copié !' : 'Copier le résultat' }}
