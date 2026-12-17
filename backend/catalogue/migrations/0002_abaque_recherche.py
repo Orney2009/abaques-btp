@@ -1,14 +1,13 @@
 from django.db import migrations, models
 
-from catalogue.recherche import normaliser
+from catalogue.recherche import texte_recherche
 
 
 def remplir_recherche(apps, schema_editor):
-    # Le modèle historique n'a pas le save() qui calcule ce champ : le calcul est
-    # refait ici, à garder identique à Abaque.save().
+    # Le modèle historique n'a pas le save() qui calcule ce champ.
     Abaque = apps.get_model("catalogue", "Abaque")
     for abaque in Abaque._base_manager.all():
-        abaque.recherche = normaliser("\n".join([abaque.nom or "", abaque.reference_normative or ""]))
+        abaque.recherche = texte_recherche(abaque)
         abaque.save(update_fields=["recherche"])
 
 

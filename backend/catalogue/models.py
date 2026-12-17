@@ -2,7 +2,7 @@ from django.db import models
 
 from core.models import BaseModel
 
-from .recherche import normaliser
+from .recherche import CHAMPS_RECHERCHABLES, texte_recherche
 
 
 class Categorie(BaseModel):
@@ -37,8 +37,6 @@ class Abaque(BaseModel):
         help_text="Nom et référence normative normalisés, sur lesquels porte ?q= (AB-004).",
     )
 
-    CHAMPS_RECHERCHABLES = ("nom", "reference_normative")
-
     class Meta:
         ordering = ["nom"]
 
@@ -49,8 +47,8 @@ class Abaque(BaseModel):
         # Dérivé en Python plutôt que par unaccent : SQLite (tests) et PostgreSQL
         # (prod) cherchent alors de la même façon. queryset.update() et bulk_*
         # contournent save() et laisseraient ce champ périmé.
-        self.recherche = normaliser("\n".join(getattr(self, champ) or "" for champ in self.CHAMPS_RECHERCHABLES))
+        self.recherche = texte_recherche(self)
         update_fields = kwargs.get("update_fields")
-        if update_fields is not None and set(self.CHAMPS_RECHERCHABLES) & set(update_fields):
+        if update_fields is not None and set(CHAMPS_RECHERCHABLES) & set(update_fields):
             kwargs["update_fields"] = {*update_fields, "recherche"}
         super().save(*args, **kwargs)
