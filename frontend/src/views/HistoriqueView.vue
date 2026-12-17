@@ -77,7 +77,7 @@ function formaterDate(iso: string) {
         >
           <Icon name="chevron-left" :size="15" />
         </button>
-        <span class="historique__page-current" aria-current="page">{{ historique.page }}</span>
+        <span class="historique__page-current" aria-current="page"><span class="sr-only">Page </span>{{ historique.page }}</span>
         <button
           type="button"
           class="btn-icon"

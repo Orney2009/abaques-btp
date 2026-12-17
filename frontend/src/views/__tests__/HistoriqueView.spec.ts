@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { createPinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { cleanup, fireEvent, render, screen } from '@testing-library/vue'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/vue'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { simulerApi } from '@/services/__tests__/simulerApi'
 import HistoriqueView from '../HistoriqueView.vue'
@@ -30,6 +30,13 @@ function rendreHistorique() {
     ],
   })
   return render(HistoriqueView, { global: { plugins: [createPinia(), router] } })
+}
+
+// Le numéro visible et le mot « Page », réservé aux lecteurs d'écran, sont
+// dans deux nœuds : on compare le texte complet de l'élément.
+function pageAnnoncee(texte: string) {
+  const pagination = screen.getByRole('navigation', { name: "Pagination de l'historique" })
+  return within(pagination).getByText((_, element) => element !== pagination && element?.textContent === texte)
 }
 
 describe('HistoriqueView', () => {
@@ -63,11 +70,10 @@ describe('HistoriqueView', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Page suivante' }))
   })
 
-  it('signale la page active', async () => {
-    const { container } = rendreHistorique()
+  it('annonce la page active avec son contexte', async () => {
+    rendreHistorique()
     await screen.findByText('Abaque de la page 1')
 
-    const pageActive = container.querySelector('[aria-current="page"]')
-    expect(pageActive?.textContent?.trim()).toBe('1')
+    expect(pageAnnoncee('Page 1').getAttribute('aria-current')).toBe('page')
   })
 })
