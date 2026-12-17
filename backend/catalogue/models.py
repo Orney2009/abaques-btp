@@ -47,8 +47,10 @@ class Abaque(BaseModel):
         # Dérivé en Python plutôt que par unaccent : SQLite (tests) et PostgreSQL
         # (prod) cherchent alors de la même façon. queryset.update() et bulk_*
         # contournent save() et laisseraient ce champ périmé.
-        self.recherche = texte_recherche(self)
         update_fields = kwargs.get("update_fields")
-        if update_fields is not None and set(CHAMPS_RECHERCHABLES) & set(update_fields):
+        if update_fields is None:
+            self.recherche = texte_recherche(self)
+        elif set(CHAMPS_RECHERCHABLES) & set(update_fields):
+            self.recherche = texte_recherche(self)
             kwargs["update_fields"] = {*update_fields, "recherche"}
         super().save(*args, **kwargs)
