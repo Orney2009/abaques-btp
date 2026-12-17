@@ -6,7 +6,10 @@ import App from '@/App.vue'
 import router from '../index'
 
 describe('routeur', () => {
-  afterEach(cleanup)
+  afterEach(async () => {
+    cleanup()
+    await router.push('/')
+  })
 
   it('affiche une page introuvable pour une adresse inconnue', async () => {
     await router.push('/page-inconnue')
