@@ -125,6 +125,16 @@ AUTH_USER_MODEL = "comptes.Utilisateur"
 # Django REST Framework
 # https://www.django-rest-framework.org/api-guide/settings/
 
+# AB-004 : seul usage du cache, les compteurs de throttling. En base pour que
+# les workers gunicorn partagent le même quota et qu'il survive à l'arrêt
+# automatique de la machine Fly. Table créée par `createcachetable`.
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+        "LOCATION": "cache_compteurs",
+    }
+}
+
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
         "rest_framework_simplejwt.authentication.JWTAuthentication",

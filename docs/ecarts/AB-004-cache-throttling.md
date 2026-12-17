@@ -6,7 +6,7 @@
 - Réf. DTS : § 9.3 (cache), § 6.1 (rate limiting)
 - Type : Contradiction
 - Niveau : N2
-- Statut : Ouvert
+- Statut : Clos
 - Déclencheur : aucun
 
 ## Contexte
@@ -21,15 +21,15 @@ DRF compte les requêtes dans le cache Django. `settings.py` ne définit pas `CA
 B : quota exact sans nouveau service. Il remplace l'exclusion de la § 9.3 par un cache restreint au throttling.
 
 ## Décision
-En attente d'Orlando.
+Option B, retenue par Orlando le 2026-12-17 sur la PR #45. `CACHES` utilise `DatabaseCache` (table `cache_compteurs`). Orlando demandait de lancer `createcachetable` avec `migrate` : la table est créée par la migration `core/0001_table_cache_compteurs`, si bien que le `migrate` du `release_command` suffit. Une base existante (dev, Docker) l'obtient au prochain `migrate`, sans étape manuelle qu'on pourrait oublier et qui ferait tomber `/auth/token/` en 500.
 
 ## Propagation
-- [ ] Code fait
-- [ ] Documentation portée : ligne à ajouter au registre des écarts à reporter (DTS § 9.3) si l'option B est retenue
-- [ ] Test qui fige la décision
+- [x] Code fait : `backend/config/settings.py` (`CACHES`), `backend/core/migrations/0001_table_cache_compteurs.py`
+- [x] Documentation portée : ligne n° 5 de `docs/ecarts/ECARTS_A_REPORTER.md` (DTS § 9.3 ; les n° 2 à 4 sont prises par la PR #47)
+- [x] Test qui fige la décision : `backend/signalements/tests.py::SignalementThrottlingTests::test_le_compteur_est_stocke_en_base`
 - [x] CONTEXT.md : N/A
 - [x] ADR : N/A
 - [x] docs/API.md : N/A
 - [x] Fiche miroir dans l'autre dépôt : N/A, dépôt unique
-- [ ] Commentaire sur le ticket
+- [x] Commentaire sur le ticket : N/A, rattaché à #31 via la PR #45
 - [x] Ligne dans le registre projet : N/A (N2)

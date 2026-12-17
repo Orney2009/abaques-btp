@@ -1,5 +1,6 @@
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
+from django.db import connection
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
@@ -80,6 +81,15 @@ class SignalementThrottlingTests(CacheViderMixin, APITestCase):
         self.assertEqual(response.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
         self.assertEqual(response.data["error"]["code"], "throttled")
         self.assertEqual(SignalementAbaque.objects.count(), 5)
+
+    def test_le_compteur_est_stocke_en_base(self):
+        # AB-004 : en mémoire, chaque worker gunicorn aurait son compteur et
+        # un redémarrage de la machine Fly le remettrait à zéro.
+        self.envoyer()
+
+        with connection.cursor() as curseur:
+            curseur.execute("SELECT COUNT(*) FROM cache_compteurs")
+            self.assertEqual(curseur.fetchone()[0], 1)
 
     def test_un_x_forwarded_for_forge_ne_contourne_pas_le_quota(self):
         # fly-proxy ajoute l'IP réelle du client en fin d'en-tête ; ce qui
