@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "@sentry/vue": "^10.74.0",
-    "axios": "^1.20.0",
+    "axios": "^1.21.0",
     "chart.js": "^4.5.1",
     "chartjs-plugin-annotation": "^3.1.0",
     "pinia": "^4.0.2",
