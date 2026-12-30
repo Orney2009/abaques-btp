@@ -2,6 +2,7 @@
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useCalculStore } from '@/stores/calcul'
 import type { AbaqueDonnee } from '@/stores/calcul'
+import { grandeur, libelleColonne, libelleValeur } from '@/lib/libelles'
 import BoutonCopierResultat from './BoutonCopierResultat.vue'
 
 const props = defineProps<{ slug: string; donnees: AbaqueDonnee[] }>()
@@ -27,7 +28,7 @@ const parametresCopies = computed(() => {
   return cle === undefined ? [] : [{ libelle: 'Classe de résistance', valeur: cle }]
 })
 const resultatsCopies = computed(() =>
-  Object.entries(calcul.resultat?.resultat ?? {}).map(([libelle, valeur]) => ({ libelle, valeur })),
+  Object.entries(calcul.resultat?.resultat ?? {}).map(([cle, valeur]) => grandeur(cle, valeur)),
 )
 
 // Pas de schéma connu à l'avance (`valeurs` est une structure libre par
@@ -74,8 +75,8 @@ const colonnes = computed(() => {
         <span class="result-card__label">Résultat — {{ cleChoisie }}</span>
         <div class="result-card__grid">
           <div v-for="(valeur, cle) in calcul.resultat.resultat" :key="cle" class="result-card__tile">
-            <span class="result-card__tile-label">{{ cle }}</span>
-            <span class="result-card__tile-value">{{ valeur }}</span>
+            <span class="result-card__tile-label">{{ libelleColonne(cle) }}</span>
+            <span class="result-card__tile-value">{{ libelleValeur(cle, valeur) }}</span>
           </div>
         </div>
         <BoutonCopierResultat :parametres="parametresCopies" :resultats="resultatsCopies" />
@@ -92,7 +93,7 @@ const colonnes = computed(() => {
           <thead>
             <tr>
               <th>Classe</th>
-              <th v-for="colonne in colonnes" :key="colonne">{{ colonne }}</th>
+              <th v-for="colonne in colonnes" :key="colonne">{{ libelleColonne(colonne) }}</th>
             </tr>
           </thead>
           <tbody>
@@ -103,7 +104,7 @@ const colonnes = computed(() => {
               @click="cleChoisie = donnee.cle"
             >
               <td>{{ donnee.cle }}</td>
-              <td v-for="colonne in colonnes" :key="colonne">{{ donnee.valeurs[colonne] }}</td>
+              <td v-for="colonne in colonnes" :key="colonne">{{ libelleValeur(colonne, donnee.valeurs[colonne]) }}</td>
             </tr>
           </tbody>
         </table>

@@ -8,8 +8,8 @@ import { remplacerPressePapiers, restaurerPressePapiers } from './outils'
 import AbaqueValeurDerivee from '../AbaqueValeurDerivee.vue'
 
 const DONNEES = [
-  { id: '1', cle: 'C25/30', ordre: 0, valeurs: { fck_mpa: 25, Ecm_gpa: 31 } },
-  { id: '2', cle: 'C30/37', ordre: 1, valeurs: { fck_mpa: 30, Ecm_gpa: 33 } },
+  { id: '1', cle: 'C25/30', ordre: 0, valeurs: { fck_mpa: 25, fctk_mpa: 1.8, Ecm_gpa: 31 } },
+  { id: '2', cle: 'C30/37', ordre: 1, valeurs: { fck_mpa: 30, fctk_mpa: 2, Ecm_gpa: 33 } },
 ]
 
 function afficher() {
@@ -35,7 +35,7 @@ describe('AbaqueValeurDerivee', () => {
   it('copie un résumé lisible de la classe choisie', async () => {
     const writeText = remplacerPressePapiers()
     vi.spyOn(api, 'post').mockResolvedValue({
-      data: { parametres: { cle: 'C30/37' }, resultat: { fck_mpa: 30, Ecm_gpa: 33 }, courbe: null },
+      data: { parametres: { cle: 'C30/37' }, resultat: { fck_mpa: 30, fctk_mpa: 2, Ecm_gpa: 33 }, courbe: null },
     })
     afficher()
     await fireEvent.update(screen.getByLabelText('Classe de résistance'), 'C30/37')
@@ -51,11 +51,31 @@ describe('AbaqueValeurDerivee', () => {
         '- Classe de résistance : C30/37',
         '',
         'Résultats',
-        '- fck_mpa : 30',
-        '- Ecm_gpa : 33',
+        '- fck : 30 MPa',
+        '- fctk,0.05 : 2 MPa',
+        '- Ecm : 33 GPa',
       ].join('\n'),
     )
   })
+  it('affiche les en-têtes de la table avec leur unité, sans clé technique', () => {
+    afficher()
+
+    const entetes = screen.getAllByRole('columnheader').map((th) => th.textContent?.trim())
+    expect(entetes).toEqual(['Classe', 'fck (MPa)', 'fctk,0.05 (MPa)', 'Ecm (GPa)'])
+  })
+
+  it('nomme les valeurs du résultat avec leur unité', async () => {
+    vi.spyOn(api, 'post').mockResolvedValue({
+      data: { parametres: { cle: 'C30/37' }, resultat: { fck_mpa: 30, fctk_mpa: 2, Ecm_gpa: 33 }, courbe: null },
+    })
+    afficher()
+    await fireEvent.update(screen.getByLabelText('Classe de résistance'), 'C30/37')
+    await fireEvent.click(screen.getByRole('button', { name: 'Calculer' }))
+
+    expect(await screen.findByText('fctk,0.05 (MPa)', { selector: '.result-card__tile-label' })).toBeTruthy()
+    expect(screen.queryByText('fck_mpa')).toBeNull()
+  })
+
   it("demande une classe en français, sans appeler l'API, quand aucune n'est choisie", async () => {
     const post = vi.spyOn(api, 'post')
     afficher()

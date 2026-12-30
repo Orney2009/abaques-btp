@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import type { AbaqueDonnee } from '@/stores/calcul'
 import Icon from '@/components/common/Icon.vue'
+import { libelleColonne, libelleValeur } from '@/lib/libelles'
 
 const props = defineProps<{ donnees: AbaqueDonnee[] }>()
 
@@ -27,7 +28,9 @@ const lignes = computed(() => {
   const terme = recherche.value.trim().toLowerCase()
   let resultat = props.donnees.filter((donnee) => {
     if (!terme) return true
-    const texte = `${donnee.cle} ${Object.values(donnee.valeurs).join(' ')}`.toLowerCase()
+    // Le filtre porte sur ce que l'utilisateur lit (« Résineux »), pas sur le code stocké (« resineux »).
+    const valeurs = Object.entries(donnee.valeurs).map(([cle, valeur]) => libelleValeur(cle, valeur))
+    const texte = `${donnee.cle} ${valeurs.join(' ')}`.toLowerCase()
     return texte.includes(terme)
   })
 
@@ -73,7 +76,7 @@ function trierPar(colonne: string) {
             </th>
             <th v-for="colonne in colonnes" :key="colonne">
               <button type="button" class="ref-table__sort" @click="trierPar(colonne)">
-                {{ colonne }}
+                {{ libelleColonne(colonne) }}
                 <Icon v-if="triColonne === colonne" name="chevron-down" :size="12" :class="{ 'is-desc': triDescendant }" />
               </button>
             </th>
@@ -82,7 +85,7 @@ function trierPar(colonne: string) {
         <tbody>
           <tr v-for="ligne in lignes" :key="ligne.id">
             <td>{{ ligne.cle }}</td>
-            <td v-for="colonne in colonnes" :key="colonne">{{ ligne.valeurs[colonne] }}</td>
+            <td v-for="colonne in colonnes" :key="colonne">{{ libelleValeur(colonne, ligne.valeurs[colonne]) }}</td>
           </tr>
         </tbody>
       </table>

@@ -1,0 +1,55 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/vue'
+import AbaqueTableau from '../AbaqueTableau.vue'
+
+const PROFILES = [
+  {
+    id: '1',
+    cle: 'IPE 100',
+    ordre: 0,
+    valeurs: { famille: 'IPE', h_mm: 100, b_mm: 55, tw_mm: 4.1, tf_mm: 5.7, A_cm2: 10.3, G_kg_m: 8.1 },
+  },
+]
+
+const BOIS = [
+  { id: '1', cle: 'C24', ordre: 0, valeurs: { essence: 'resineux', fm_k_mpa: 24, E0_mean_gpa: 11, rho_k_kg_m3: 350 } },
+  { id: '2', cle: 'D30', ordre: 1, valeurs: { essence: 'feuillu', fm_k_mpa: 30, E0_mean_gpa: 11, rho_k_kg_m3: 530 } },
+]
+
+function entetes() {
+  return screen.getAllByRole('columnheader').map((th) => th.textContent?.trim())
+}
+
+afterEach(cleanup)
+
+describe('AbaqueTableau', () => {
+  it('affiche des en-têtes lisibles avec leur unité pour les profilés acier', () => {
+    render(AbaqueTableau, { props: { donnees: PROFILES } })
+
+    expect(entetes()).toEqual(['Clé', 'Famille', 'h (mm)', 'b (mm)', 'tw (mm)', 'tf (mm)', 'A (cm²)', 'G (kg/m)'])
+  })
+
+  it('affiche les en-têtes des classes de bois et le nom des essences en clair', () => {
+    render(AbaqueTableau, { props: { donnees: BOIS } })
+
+    expect(entetes()).toEqual(['Clé', 'Essence', 'fm,k (MPa)', 'E0,mean (GPa)', 'ρk (kg/m³)'])
+    expect(screen.getByRole('cell', { name: 'Résineux' })).toBeTruthy()
+    expect(screen.queryByRole('cell', { name: 'resineux' })).toBeNull()
+  })
+
+  it("filtre sur le texte affiché, accents compris", async () => {
+    render(AbaqueTableau, { props: { donnees: BOIS } })
+
+    await fireEvent.update(screen.getByPlaceholderText('Filtrer…'), 'résineux')
+
+    expect(screen.getByRole('cell', { name: 'C24' })).toBeTruthy()
+    expect(screen.queryByRole('cell', { name: 'D30' })).toBeNull()
+  })
+
+  it("garde la clé technique comme en-tête quand elle n'a pas de libellé connu", () => {
+    render(AbaqueTableau, { props: { donnees: [{ id: '1', cle: 'X', ordre: 0, valeurs: { nouvelle_cle: 1 } }] } })
+
+    expect(entetes()).toEqual(['Clé', 'nouvelle_cle'])
+  })
+})
