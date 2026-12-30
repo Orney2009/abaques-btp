@@ -1,12 +1,22 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, useTemplateRef, watch } from 'vue'
 import { useSignalementsStore } from '@/stores/signalements'
 
 const signalements = useSignalementsStore()
 const ouvert = ref(false)
 const message = ref('')
+const erreurMessage = ref('')
+const champMessage = useTemplateRef<HTMLTextAreaElement>('champMessage')
+
+watch(message, () => (erreurMessage.value = ''))
 
 async function soumettre() {
+  // Un message fait d'espaces passerait `required` mais n'apprend rien à l'admin.
+  if (!message.value.trim()) {
+    erreurMessage.value = "Décris l'abaque qui manque."
+    champMessage.value?.focus()
+    return
+  }
   await signalements.envoyer(message.value)
   if (signalements.envoye) {
     message.value = ''
@@ -30,19 +40,23 @@ function reouvrir() {
         <p>Merci, votre signalement a été transmis.</p>
         <button type="button" class="btn-link" @click="reouvrir">Signaler autre chose</button>
       </template>
-      <form v-else class="signalement__form" @submit.prevent="soumettre">
+      <form v-else class="signalement__form" novalidate @submit.prevent="soumettre">
         <div class="field">
           <label class="field-label" for="signalement-message">Quel abaque manque-t-il ?</label>
           <!-- maxlength = LONGUEUR_MAX_MESSAGE du serializer backend (AB-003) : à changer ensemble. -->
           <textarea
             id="signalement-message"
+            ref="champMessage"
             v-model="message"
             class="input"
             required
+            :aria-invalid="erreurMessage ? 'true' : undefined"
+            :aria-describedby="erreurMessage ? 'signalement-erreur' : undefined"
             maxlength="2000"
             rows="3"
             placeholder="Décris l'abaque, sa norme, ou d'où tu le connais…"
           ></textarea>
+          <p v-if="erreurMessage" id="signalement-erreur" role="alert" class="field-error">{{ erreurMessage }}</p>
         </div>
         <p v-if="signalements.erreur" role="alert" class="alert">{{ signalements.erreur }}</p>
         <button type="submit" class="btn btn-primary" :disabled="signalements.envoi">Envoyer</button>
