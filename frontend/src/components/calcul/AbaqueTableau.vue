@@ -24,14 +24,17 @@ function valeurPour(donnee: AbaqueDonnee, colonne: string) {
   return colonne === 'cle' ? donnee.cle : donnee.valeurs[colonne]
 }
 
+function sansAccents(texte: string) {
+  return texte.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
+}
+
 const lignes = computed(() => {
-  const terme = recherche.value.trim().toLowerCase()
+  const terme = sansAccents(recherche.value.trim())
   let resultat = props.donnees.filter((donnee) => {
     if (!terme) return true
-    // Le filtre porte sur ce que l'utilisateur lit (« Résineux »), pas sur le code stocké (« resineux »).
+    // Comme la recherche du catalogue (AB-005) : « resineux » doit trouver le libellé affiché « Résineux ».
     const valeurs = Object.entries(donnee.valeurs).map(([cle, valeur]) => libelleValeur(cle, valeur))
-    const texte = `${donnee.cle} ${valeurs.join(' ')}`.toLowerCase()
-    return texte.includes(terme)
+    return sansAccents(`${donnee.cle} ${valeurs.join(' ')}`).includes(terme)
   })
 
   resultat = [...resultat].sort((a, b) => {

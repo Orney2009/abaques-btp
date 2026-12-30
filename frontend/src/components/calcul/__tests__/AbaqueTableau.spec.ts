@@ -38,10 +38,10 @@ describe('AbaqueTableau', () => {
     expect(screen.queryByRole('cell', { name: 'resineux' })).toBeNull()
   })
 
-  it("filtre sur le texte affiché, accents compris", async () => {
+  it.each(['résineux', 'resineux', 'RÉSINEUX'])("filtre sans tenir compte des accents ni de la casse (%s)", async (terme) => {
     render(AbaqueTableau, { props: { donnees: BOIS } })
 
-    await fireEvent.update(screen.getByPlaceholderText('Filtrer…'), 'résineux')
+    await fireEvent.update(screen.getByPlaceholderText('Filtrer…'), terme)
 
     expect(screen.getByRole('cell', { name: 'C24' })).toBeTruthy()
     expect(screen.queryByRole('cell', { name: 'D30' })).toBeNull()
