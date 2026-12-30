@@ -12,9 +12,17 @@ const calcul = useCalculStore()
 const phi = ref<number | ''>('')
 const { erreur: erreurPhi, signaler: signalerPhi } = useErreurChamp(phi, 'champPhi')
 
+function messagePhi() {
+  if (phi.value === '') return "Renseigne l'angle de frottement interne φ'."
+  // Même borne et même message que backend/calcul/formules.py::terzaghi.
+  if (phi.value < 0 || phi.value >= 90) return "φ' doit être compris entre 0° et 90° (exclu)."
+  return ''
+}
+
 async function soumettre() {
-  if (phi.value === '') {
-    signalerPhi("Renseigne l'angle de frottement interne φ'.")
+  const message = messagePhi()
+  if (message) {
+    signalerPhi(message)
     return
   }
   await calcul.calculer(props.slug, { phi: phi.value })

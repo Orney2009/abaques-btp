@@ -115,4 +115,17 @@ describe('TerzaghiCalcul', () => {
 
     expect(screen.queryByRole('alert')).toBeNull()
   })
+
+  it.each(['-5', '90', '95'])("refuse sous le champ un φ' hors de [0° ; 90°[ (%s), sans appeler l'API", async (valeur) => {
+    const post = vi.spyOn(api, 'post')
+    afficher()
+
+    await calculer(valeur)
+
+    const champ = screen.getByLabelText("Angle de frottement interne φ' (degrés)")
+    expect(screen.getByRole('alert').textContent).toBe("φ' doit être compris entre 0° et 90° (exclu).")
+    expect(champ.getAttribute('aria-invalid')).toBe('true')
+    expect(document.activeElement).toBe(champ)
+    expect(post).not.toHaveBeenCalled()
+  })
 })
