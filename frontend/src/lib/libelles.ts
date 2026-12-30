@@ -44,7 +44,8 @@ export function libelleColonne(cle: string): string {
 
 /** Valeur telle qu'affichée : les codes connus (« resineux ») sont traduits, le reste est rendu tel quel. */
 export function libelleValeur(cle: string, valeur: unknown): string {
-  const texte = String(valeur ?? '')
+  // `valeurs` est en structure libre (DTS § 5.2) : une valeur imbriquée saisie en admin donnerait « [object Object] ».
+  const texte = typeof valeur === 'object' && valeur !== null ? JSON.stringify(valeur) : String(valeur ?? '')
   return VALEURS[cle]?.[texte] ?? texte
 }
 

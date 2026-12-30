@@ -52,4 +52,11 @@ describe('AbaqueTableau', () => {
 
     expect(entetes()).toEqual(['Désignation', 'nouvelle_cle'])
   })
+
+  it('affiche une valeur structurée en JSON plutôt que « [object Object] »', () => {
+    const donnees = [{ id: '1', cle: 'X', ordre: 0, valeurs: { plage: { min: 1, max: 2 } as unknown as number } }]
+    render(AbaqueTableau, { props: { donnees } })
+
+    expect(screen.getByRole('cell', { name: '{"min":1,"max":2}' })).toBeTruthy()
+  })
 })
