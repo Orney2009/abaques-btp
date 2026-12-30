@@ -71,6 +71,15 @@ describe('FlambementEc3Calcul', () => {
     expect(screen.getByText(/pour λ̄ = 1.2 et la courbe b/)).toBeTruthy()
   })
 
+  // Sur mobile le formulaire passe sous le graphique : la note ne peut pas situer le champ.
+  it("désigne le champ λ̄ dans la note du graphique sans dépendre de sa position à l'écran", () => {
+    afficher()
+
+    const note = screen.getByText(/repère orange/).textContent ?? ''
+    expect(note).toContain('λ̄')
+    expect(note).not.toMatch(/ci-contre|ci-dessus|ci-dessous|à droite|à gauche/)
+  })
+
   it("ne propose le choix de courbe qu'une fois, sous forme de boutons", async () => {
     afficher()
 
