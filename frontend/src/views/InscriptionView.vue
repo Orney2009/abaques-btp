@@ -3,6 +3,8 @@ import { ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { messagesErreurApi } from '@/services/erreurs'
 import { useAuthStore } from '@/stores/auth'
+import { useErreurChamp } from '@/composables/useErreurChamp'
+import { messageEmail } from '@/lib/validation'
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -12,13 +14,39 @@ const password = ref('')
 const confirmation = ref('')
 const erreurs = ref<string[]>([])
 const enCours = ref(false)
+const { erreur: erreurEmail, signaler: signalerEmail } = useErreurChamp(email, 'champEmail')
+const { erreur: erreurPassword, signaler: signalerPassword } = useErreurChamp(password, 'champPassword')
+// Le mot de passe compte aussi : le corriger peut lever l'écart avec la confirmation.
+const { erreur: erreurConfirmation, signaler: signalerConfirmation } = useErreurChamp(
+  [password, confirmation],
+  'champConfirmation',
+)
+
+function champsValides() {
+  const message = messageEmail(email.value)
+  if (message) {
+    signalerEmail(message)
+    return false
+  }
+  if (!password.value) {
+    signalerPassword('Choisis un mot de passe.')
+    return false
+  }
+  if (!confirmation.value) {
+    signalerConfirmation('Confirme ton mot de passe.')
+    return false
+  }
+  if (password.value !== confirmation.value) {
+    signalerConfirmation('Les mots de passe ne correspondent pas.')
+    return false
+  }
+  return true
+}
 
 async function soumettre() {
+  // Effacées avant la validation : un refus précédent de l'API contredirait le message du champ.
   erreurs.value = []
-  if (password.value !== confirmation.value) {
-    erreurs.value = ['Les mots de passe ne correspondent pas.']
-    return
-  }
+  if (!champsValides()) return
   enCours.value = true
   try {
     await auth.inscription(email.value, password.value)
@@ -39,42 +67,54 @@ async function soumettre() {
         <p class="auth-card__subtitle">Optionnel — sert uniquement à retrouver ton historique de consultation.</p>
       </div>
 
-      <form class="auth-card__form" @submit.prevent="soumettre">
+      <form class="auth-card__form" novalidate @submit.prevent="soumettre">
         <div class="field">
           <label class="field-label" for="email">Email</label>
           <input
             id="email"
+            ref="champEmail"
             v-model="email"
             class="input"
             type="email"
             autocomplete="email"
             placeholder="toi@exemple.com"
             required
+            :aria-invalid="erreurEmail ? 'true' : undefined"
+            :aria-describedby="erreurEmail ? 'email-erreur' : undefined"
           />
+          <p v-if="erreurEmail" id="email-erreur" role="alert" class="field-error">{{ erreurEmail }}</p>
         </div>
         <div class="field">
           <label class="field-label" for="password">Mot de passe</label>
           <input
             id="password"
+            ref="champPassword"
             v-model="password"
             class="input"
             type="password"
             autocomplete="new-password"
             placeholder="••••••••"
             required
+            :aria-invalid="erreurPassword ? 'true' : undefined"
+            :aria-describedby="erreurPassword ? 'password-erreur' : undefined"
           />
+          <p v-if="erreurPassword" id="password-erreur" role="alert" class="field-error">{{ erreurPassword }}</p>
         </div>
         <div class="field">
           <label class="field-label" for="confirmation">Confirmer le mot de passe</label>
           <input
             id="confirmation"
+            ref="champConfirmation"
             v-model="confirmation"
             class="input"
             type="password"
             autocomplete="new-password"
             placeholder="••••••••"
             required
+            :aria-invalid="erreurConfirmation ? 'true' : undefined"
+            :aria-describedby="erreurConfirmation ? 'confirmation-erreur' : undefined"
           />
+          <p v-if="erreurConfirmation" id="confirmation-erreur" role="alert" class="field-error">{{ erreurConfirmation }}</p>
         </div>
 
         <ul v-if="erreurs.length" role="alert" class="alert auth-card__errors">
