@@ -2,24 +2,33 @@
 import { computed, ref } from 'vue'
 import { useCalculStore } from '@/stores/calcul'
 import type { AbaqueDonnee } from '@/stores/calcul'
-import Icon from '@/components/common/Icon.vue'
+import { useErreurChamp } from '@/composables/useErreurChamp'
+import { libelleColonne, libelleValeur, versGrandeur } from '@/lib/libelles'
+import BoutonCopierResultat from './BoutonCopierResultat.vue'
 
 const props = defineProps<{ slug: string; donnees: AbaqueDonnee[] }>()
 const calcul = useCalculStore()
 
 const cleChoisie = ref('')
-const copie = ref(false)
+const { erreur: erreurCle, signaler: signalerCle } = useErreurChamp(cleChoisie, 'champCle')
 
 async function obtenir() {
-  copie.value = false
+  if (!cleChoisie.value) {
+    // L'erreur de l'API vient de la saisie précédente : la laisser contredirait le message du champ.
+    calcul.erreurCalcul = ''
+    signalerCle('Choisis une classe de résistance.')
+    return
+  }
   await calcul.calculer(props.slug, { cle: cleChoisie.value })
 }
 
-async function copier() {
-  if (!calcul.resultat?.resultat) return
-  await navigator.clipboard.writeText(JSON.stringify(calcul.resultat.resultat, null, 2))
-  copie.value = true
-}
+const parametresCopies = computed(() => {
+  const cle = calcul.resultat?.parametres.cle
+  return cle === undefined ? [] : [{ libelle: 'Classe de résistance', valeur: cle }]
+})
+const resultatsCopies = computed(() =>
+  Object.entries(calcul.resultat?.resultat ?? {}).map(([cle, valeur]) => versGrandeur(cle, valeur)),
+)
 
 // Pas de schéma connu à l'avance (`valeurs` est une structure libre par
 // abaque) : les colonnes de la table de référence sont dérivées des clés présentes.
@@ -35,15 +44,24 @@ const colonnes = computed(() => {
 <template>
   <div class="calc-grid">
     <div class="form-column">
-      <form class="card form-card" @submit.prevent="obtenir">
+      <form class="card form-card" novalidate @submit.prevent="obtenir">
         <span class="form-card__title">Choisir une classe</span>
 
         <div class="field">
           <label class="field-label" for="cle">Classe de résistance</label>
-          <select id="cle" v-model="cleChoisie" class="input input-mono classe-select" required>
+          <select
+            id="cle"
+            ref="champCle"
+            v-model="cleChoisie"
+            class="input input-mono classe-select"
+            required
+            :aria-invalid="erreurCle ? 'true' : undefined"
+            :aria-describedby="erreurCle ? 'cle-erreur' : undefined"
+          >
             <option value="" disabled>Choisir…</option>
             <option v-for="donnee in donnees" :key="donnee.id" :value="donnee.cle">{{ donnee.cle }}</option>
           </select>
+          <p v-if="erreurCle" id="cle-erreur" role="alert" class="field-error">{{ erreurCle }}</p>
         </div>
 
         <button type="submit" class="btn btn-primary btn-block" :disabled="calcul.chargementCalcul">Calculer</button>
@@ -56,14 +74,11 @@ const colonnes = computed(() => {
         <span class="result-card__label">Résultat — {{ cleChoisie }}</span>
         <div class="result-card__grid">
           <div v-for="(valeur, cle) in calcul.resultat.resultat" :key="cle" class="result-card__tile">
-            <span class="result-card__tile-label">{{ cle }}</span>
-            <span class="result-card__tile-value">{{ valeur }}</span>
+            <span class="result-card__tile-label">{{ libelleColonne(cle) }}</span>
+            <span class="result-card__tile-value">{{ libelleValeur(cle, valeur) }}</span>
           </div>
         </div>
-        <button type="button" class="btn btn-ghost result-card__copy" @click="copier">
-          <Icon name="copy" :size="14" />
-          {{ copie ? 'Copié !' : 'Copier le résultat' }}
-        </button>
+        <BoutonCopierResultat :parametres="parametresCopies" :resultats="resultatsCopies" />
       </div>
     </div>
 
@@ -77,7 +92,7 @@ const colonnes = computed(() => {
           <thead>
             <tr>
               <th>Classe</th>
-              <th v-for="colonne in colonnes" :key="colonne">{{ colonne }}</th>
+              <th v-for="colonne in colonnes" :key="colonne">{{ libelleColonne(colonne) }}</th>
             </tr>
           </thead>
           <tbody>
@@ -88,7 +103,7 @@ const colonnes = computed(() => {
               @click="cleChoisie = donnee.cle"
             >
               <td>{{ donnee.cle }}</td>
-              <td v-for="colonne in colonnes" :key="colonne">{{ donnee.valeurs[colonne] }}</td>
+              <td v-for="colonne in colonnes" :key="colonne">{{ libelleValeur(colonne, donnee.valeurs[colonne]) }}</td>
             </tr>
           </tbody>
         </table>
@@ -107,7 +122,9 @@ const colonnes = computed(() => {
 
 @media (max-width: 900px) {
   .calc-grid {
-    grid-template-columns: 1fr;
+    /* 1fr vaut minmax(auto, 1fr) : le tableau en nowrap imposerait sa largeur
+       à la page au lieu de défiler dans .table-card__scroll. */
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -138,6 +155,12 @@ const colonnes = computed(() => {
   background-repeat: no-repeat;
   background-position: right 14px center;
   padding-right: 40px;
+}
+
+/* Pas de doublon avec .input[aria-invalid] de main.css : .classe-select, de même
+   spécificité et chargé après, y imposerait la bordure primaire. */
+.classe-select[aria-invalid='true'] {
+  border-color: var(--color-sols);
 }
 
 .result-card {
@@ -178,10 +201,6 @@ const colonnes = computed(() => {
   font-size: 17px;
 }
 
-.result-card__copy {
-  width: fit-content;
-  color: var(--color-primary);
-}
 
 .table-card {
   padding: 8px;

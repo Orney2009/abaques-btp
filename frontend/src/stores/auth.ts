@@ -9,22 +9,17 @@ const CLE_REFRESH = 'abaques_btp_refresh'
 // optionnelles, tokens JWT persistés en localStorage pour survivre au rechargement.
 export const useAuthStore = defineStore('auth', () => {
   const accessToken = ref<string | null>(localStorage.getItem(CLE_ACCESS))
-  const refreshToken = ref<string | null>(localStorage.getItem(CLE_REFRESH))
 
   const estConnecte = computed(() => accessToken.value !== null)
 
   function definirTokens(access: string, refresh?: string) {
     accessToken.value = access
     localStorage.setItem(CLE_ACCESS, access)
-    if (refresh) {
-      refreshToken.value = refresh
-      localStorage.setItem(CLE_REFRESH, refresh)
-    }
+    if (refresh) localStorage.setItem(CLE_REFRESH, refresh)
   }
 
   function deconnexion() {
     accessToken.value = null
-    refreshToken.value = null
     localStorage.removeItem(CLE_ACCESS)
     localStorage.removeItem(CLE_REFRESH)
   }
@@ -40,9 +35,12 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function rafraichir(): Promise<string> {
-    if (!refreshToken.value) throw new Error('Aucun refresh token disponible')
-    const { data } = await api.post('/auth/token/refresh/', { refresh: refreshToken.value })
-    definirTokens(data.access)
+    // Lu dans localStorage, partagé entre onglets : avec la rotation, un autre
+    // onglet a pu remplacer le refresh depuis le chargement de celui-ci.
+    const refresh = localStorage.getItem(CLE_REFRESH)
+    if (!refresh) throw new Error('Aucun refresh token disponible')
+    const { data } = await api.post('/auth/token/refresh/', { refresh })
+    definirTokens(data.access, data.refresh)
     return data.access
   }
 

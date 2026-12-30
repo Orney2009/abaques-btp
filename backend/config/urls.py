@@ -24,3 +24,8 @@ urlpatterns = [
     path("api/v1/", include("historique.urls")),
     path("api/v1/", include("signalements.urls")),
 ]
+
+# Actifs seulement avec DEBUG=False : en développement, Django affiche sa
+# page de débogage à la place.
+handler404 = "core.views.page_introuvable"
+handler400 = "core.views.requete_invalide"

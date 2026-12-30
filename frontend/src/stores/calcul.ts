@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
-import { isAxiosError } from 'axios'
 import { ref } from 'vue'
 import { api } from '@/services/api'
+import { messageErreurApi } from '@/services/erreurs'
 
 export interface AbaqueDonnee {
   id: string
@@ -43,9 +43,7 @@ export const useCalculStore = defineStore('calcul', () => {
       const { data } = await api.post<ResultatCalcul>(`/abaques/${slug}/calculer/`, parametres)
       resultat.value = data
     } catch (erreur) {
-      erreurCalcul.value =
-        (isAxiosError(erreur) && (erreur.response?.data as { detail?: string })?.detail) ||
-        'Impossible de calculer le résultat.'
+      erreurCalcul.value = messageErreurApi(erreur, 'Impossible de calculer le résultat.')
     } finally {
       chargementCalcul.value = false
     }

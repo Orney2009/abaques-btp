@@ -136,6 +136,15 @@ textarea.input {
   font-family: var(--font-mono);
 }
 
+.input[aria-invalid='true'] {
+  border-color: var(--color-sols);
+}
+
+.field-error {
+  font-size: 12.5px;
+  color: var(--color-sols);
+}
+
 .search-bar {
   display: flex;
   align-items: center;
@@ -147,6 +156,10 @@ textarea.input {
   padding: 6px 6px 6px 18px;
 }
 
+.search-bar .btn {
+  flex-shrink: 0;
+}
+
 .search-bar__icon {
   flex-shrink: 0;
   color: var(--color-text-faint);
@@ -154,6 +167,8 @@ textarea.input {
 
 .search-bar input {
   flex: 1;
+  /* Sans cela, le champ garde sa largeur intrinsèque et pousse le bouton hors du cadre sur mobile. */
+  min-width: 0;
   border: none;
   outline: none;
   background: none;

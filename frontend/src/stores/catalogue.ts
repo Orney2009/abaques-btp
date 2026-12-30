@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { api } from '@/services/api'
+import { messageErreurApi } from '@/services/erreurs'
 
 export interface Categorie {
   id: string
@@ -35,14 +36,18 @@ export const useCatalogueStore = defineStore('catalogue', () => {
   const chargementCategories = ref(false)
   const chargementAbaques = ref(false)
   const chargementAbaqueCourant = ref(false)
+  const erreurCategories = ref('')
   const erreur = ref('')
   const erreurAbaqueCourant = ref('')
 
   async function chargerCategories() {
     chargementCategories.value = true
+    erreurCategories.value = ''
     try {
       const { data } = await api.get<Categorie[]>('/categories/')
       categories.value = data
+    } catch (e) {
+      erreurCategories.value = messageErreurApi(e, 'Impossible de charger les catégories pour le moment.')
     } finally {
       chargementCategories.value = false
     }
@@ -82,6 +87,7 @@ export const useCatalogueStore = defineStore('catalogue', () => {
     chargementCategories,
     chargementAbaques,
     chargementAbaqueCourant,
+    erreurCategories,
     erreur,
     erreurAbaqueCourant,
     chargerCategories,

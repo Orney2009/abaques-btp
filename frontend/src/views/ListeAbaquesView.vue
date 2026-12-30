@@ -37,6 +37,7 @@ watch(() => route.query, rechercher, { immediate: true })
     <div class="container liste__head">
       <h1 class="liste__title">Catalogue des abaques</h1>
       <AbaqueFiltres v-model:q="q" v-model:categorie="categorie" :categories="catalogue.categories" />
+      <p v-if="catalogue.erreurCategories" role="alert" class="alert">{{ catalogue.erreurCategories }}</p>
     </div>
 
     <div class="container liste__results">
@@ -93,6 +94,7 @@ watch(() => route.query, rechercher, { immediate: true })
 
 .liste__grid {
   list-style: none;
+  padding: 0;
   display: flex;
   flex-direction: column;
   gap: 14px;

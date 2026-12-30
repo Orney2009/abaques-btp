@@ -1,5 +1,7 @@
 from django.contrib import admin
 
+from catalogue.models import Abaque
+
 from .models import AbaqueDonnee
 
 
@@ -17,3 +19,10 @@ class AbaqueDonneeAdmin(admin.ModelAdmin):
 
     def get_queryset(self, request):
         return self.model.tous_les_objets.all()
+
+    def formfield_for_foreignkey(self, db_field, request, **kwargs):
+        # Un abaque masqué (est_actif=False, AB-009) doit pouvoir recevoir ses
+        # données avant d'être réactivé : le manager par défaut l'exclurait.
+        if db_field.name == "abaque":
+            kwargs["queryset"] = Abaque.tous_les_objets.all()
+        return super().formfield_for_foreignkey(db_field, request, **kwargs)

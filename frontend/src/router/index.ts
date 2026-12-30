@@ -42,6 +42,11 @@ const router = createRouter({
       component: () => import('../views/HistoriqueView.vue'),
       meta: { requiresAuth: true },
     },
+    {
+      path: '/:pathMatch(.*)*',
+      name: 'introuvable',
+      component: () => import('../views/PageIntrouvableView.vue'),
+    },
   ],
 })
 

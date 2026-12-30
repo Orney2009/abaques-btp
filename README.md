@@ -5,6 +5,14 @@
 
 ![Django](https://img.shields.io/badge/Django-DRF-092E20?logo=django) ![Vue](https://img.shields.io/badge/Vue_3-TypeScript-4FC08D?logo=vuedotjs) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white) ![Fly.io](https://img.shields.io/badge/deploy-Fly.io-8b5cf6) ![Status](https://img.shields.io/badge/status-MVP_in_progress-orange)
 
+## Preview / Aperçu
+
+| Chart with calculation · Abaque et calcul | Home · Accueil |
+| :---: | :---: |
+| ![Chart detail with interpolation](docs/screenshots/chart-detail.jpg) | ![Home page with categories](docs/screenshots/home.jpg) |
+
+*Validated design mockups from [`design/`](design/). The MVP is being built from them. · Maquettes validées du dossier [`design/`](design/), base du MVP en cours.*
+
 ## English
 
 ### The problem

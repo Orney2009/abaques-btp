@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
+import { isAxiosError } from 'axios'
+import { messageErreurApi } from '@/services/erreurs'
 import { useAuthStore } from '@/stores/auth'
+import { useErreurChamp } from '@/composables/useErreurChamp'
+import { messageEmail } from '@/lib/validation'
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -10,15 +14,41 @@ const email = ref('')
 const password = ref('')
 const erreur = ref('')
 const enCours = ref(false)
+const { erreur: erreurEmail, signaler: signalerEmail, effacer: effacerEmail } = useErreurChamp(email, 'champEmail')
+const {
+  erreur: erreurPassword,
+  signaler: signalerPassword,
+  effacer: effacerPassword,
+} = useErreurChamp(password, 'champPassword')
+
+function champsValides() {
+  effacerEmail()
+  effacerPassword()
+  const message = messageEmail(email.value)
+  if (message) {
+    signalerEmail(message)
+    return false
+  }
+  if (!password.value) {
+    signalerPassword('Renseigne ton mot de passe.')
+    return false
+  }
+  return true
+}
 
 async function soumettre() {
+  // Effacé avant la validation : un refus précédent de l'API contredirait le message du champ.
   erreur.value = ''
+  if (!champsValides()) return
   enCours.value = true
   try {
     await auth.connexion(email.value, password.value)
     router.push('/')
-  } catch {
-    erreur.value = 'Email ou mot de passe incorrect.'
+  } catch (err) {
+    erreur.value =
+      isAxiosError(err) && err.response?.status === 401
+        ? 'Email ou mot de passe incorrect.'
+        : messageErreurApi(err, 'Connexion impossible pour le moment.')
   } finally {
     enCours.value = false
   }
@@ -33,30 +63,38 @@ async function soumettre() {
         <p class="auth-card__subtitle">Connecte-toi pour retrouver ton historique de consultation.</p>
       </div>
 
-      <form class="auth-card__form" @submit.prevent="soumettre">
+      <form class="auth-card__form" novalidate @submit.prevent="soumettre">
         <div class="field">
           <label class="field-label" for="email">Email</label>
           <input
             id="email"
+            ref="champEmail"
             v-model="email"
             class="input"
             type="email"
             autocomplete="email"
             placeholder="toi@exemple.com"
             required
+            :aria-invalid="erreurEmail ? 'true' : undefined"
+            :aria-describedby="erreurEmail ? 'email-erreur' : undefined"
           />
+          <p v-if="erreurEmail" id="email-erreur" role="alert" class="field-error">{{ erreurEmail }}</p>
         </div>
         <div class="field">
           <label class="field-label" for="password">Mot de passe</label>
           <input
             id="password"
+            ref="champPassword"
             v-model="password"
             class="input"
             type="password"
             autocomplete="current-password"
             placeholder="••••••••"
             required
+            :aria-invalid="erreurPassword ? 'true' : undefined"
+            :aria-describedby="erreurPassword ? 'password-erreur' : undefined"
           />
+          <p v-if="erreurPassword" id="password-erreur" role="alert" class="field-error">{{ erreurPassword }}</p>
         </div>
 
         <p v-if="erreur" role="alert" class="alert">{{ erreur }}</p>
