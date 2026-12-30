@@ -105,4 +105,16 @@ describe('AbaqueTableau : tri des profilés', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Désignation' }))
     expect(sensDesTris()).toEqual(['descending', null])
   })
+
+  it("revient à l'ordre de référence au troisième clic sur une colonne", async () => {
+    render(AbaqueTableau, { props: { donnees: IPE } })
+    const bouton = screen.getByRole('button', { name: 'h (mm)' })
+
+    await fireEvent.click(bouton)
+    await fireEvent.click(bouton)
+    await fireEvent.click(bouton)
+
+    expect(designations()).toEqual(['IPE 80', 'IPE 100', 'IPE 600'])
+    expect(screen.getAllByRole('columnheader').map((th) => th.getAttribute('aria-sort'))).toEqual([null, null])
+  })
 })

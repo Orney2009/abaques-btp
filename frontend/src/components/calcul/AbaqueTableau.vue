@@ -60,11 +60,13 @@ function sensDuTri(colonne: string) {
 }
 
 function trierPar(colonne: string) {
-  if (triColonne.value === colonne) {
-    triDescendant.value = !triDescendant.value
-  } else {
+  if (triColonne.value !== colonne) {
     triColonne.value = colonne
     triDescendant.value = false
+  } else if (!triDescendant.value) {
+    triDescendant.value = true
+  } else {
+    triColonne.value = null
   }
 }
 </script>
