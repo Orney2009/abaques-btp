@@ -14,7 +14,7 @@ const { erreur: erreurPhi, signaler: signalerPhi } = useErreurChamp(phi, 'champP
 
 function messagePhi() {
   if (phi.value === '') return "Renseigne l'angle de frottement interne φ'."
-  // Même borne et même message que backend/calcul/formules.py::terzaghi.
+  // Même borne et même message que backend/calcul/formules.py::terzaghi : à changer ensemble.
   if (phi.value < 0 || phi.value >= 90) return "φ' doit être compris entre 0° et 90° (exclu)."
   return ''
 }

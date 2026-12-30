@@ -17,7 +17,7 @@ const { erreur: erreurLambda, signaler: signalerLambda } = useErreurChamp(lambda
 
 function messageLambda() {
   if (lambdaBarre.value === '') return "Renseigne l'élancement réduit λ̄."
-  // Même borne que flambement_ec3 côté API, qui refuse λ̄ = 0.
+  // Même borne que backend/calcul/formules.py::flambement_ec3, qui refuse λ̄ = 0 : à changer ensemble.
   if (lambdaBarre.value <= 0) return 'λ̄ doit être strictement positif.'
   return ''
 }
