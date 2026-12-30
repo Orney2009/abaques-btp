@@ -27,13 +27,13 @@ describe('AbaqueTableau', () => {
   it('affiche des en-têtes lisibles avec leur unité pour les profilés acier', () => {
     render(AbaqueTableau, { props: { donnees: PROFILES } })
 
-    expect(entetes()).toEqual(['Clé', 'Famille', 'h (mm)', 'b (mm)', 'tw (mm)', 'tf (mm)', 'A (cm²)', 'G (kg/m)'])
+    expect(entetes()).toEqual(['Désignation', 'Famille', 'h (mm)', 'b (mm)', 'tw (mm)', 'tf (mm)', 'A (cm²)', 'G (kg/m)'])
   })
 
   it('affiche les en-têtes des classes de bois et le nom des essences en clair', () => {
     render(AbaqueTableau, { props: { donnees: BOIS } })
 
-    expect(entetes()).toEqual(['Clé', 'Essence', 'fm,k (MPa)', 'E0,mean (GPa)', 'ρk (kg/m³)'])
+    expect(entetes()).toEqual(['Désignation', 'Essence', 'fm,k (MPa)', 'E0,mean (GPa)', 'ρk (kg/m³)'])
     expect(screen.getByRole('cell', { name: 'Résineux' })).toBeTruthy()
     expect(screen.queryByRole('cell', { name: 'resineux' })).toBeNull()
   })
@@ -50,6 +50,6 @@ describe('AbaqueTableau', () => {
   it("garde la clé technique comme en-tête quand elle n'a pas de libellé connu", () => {
     render(AbaqueTableau, { props: { donnees: [{ id: '1', cle: 'X', ordre: 0, valeurs: { nouvelle_cle: 1 } }] } })
 
-    expect(entetes()).toEqual(['Clé', 'nouvelle_cle'])
+    expect(entetes()).toEqual(['Désignation', 'nouvelle_cle'])
   })
 })

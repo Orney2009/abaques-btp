@@ -73,7 +73,7 @@ function trierPar(colonne: string) {
           <tr>
             <th>
               <button type="button" class="ref-table__sort" @click="trierPar('cle')">
-                Clé
+                Désignation
                 <Icon v-if="triColonne === 'cle'" name="chevron-down" :size="12" :class="{ 'is-desc': triDescendant }" />
               </button>
             </th>
