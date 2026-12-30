@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { Line } from '@/lib/chartjs'
 import { useCalculStore } from '@/stores/calcul'
+import { useErreurChamp } from '@/composables/useErreurChamp'
 import BoutonCopierResultat from './BoutonCopierResultat.vue'
 
 const props = defineProps<{ slug: string }>()
@@ -9,10 +10,26 @@ const calcul = useCalculStore()
 
 const COURBES = ['a0', 'a', 'b', 'c', 'd']
 
-const lambdaBarre = ref('')
+// v-model rend un nombre sur un input type="number", '' quand le champ est vide.
+const lambdaBarre = ref<number | ''>('')
 const courbeChoisie = ref('b')
+const { erreur: erreurLambda, signaler: signalerLambda } = useErreurChamp(lambdaBarre, 'champLambda')
+
+function messageLambda() {
+  if (lambdaBarre.value === '') return "Renseigne l'élancement réduit λ̄."
+  // Même borne que backend/calcul/formules.py::flambement_ec3, qui refuse λ̄ = 0 : à changer ensemble.
+  if (lambdaBarre.value <= 0) return 'λ̄ doit être strictement positif.'
+  return ''
+}
 
 async function soumettre() {
+  const message = messageLambda()
+  if (message) {
+    // L'erreur de l'API vient de la saisie précédente : la laisser contredirait le message du champ.
+    calcul.erreurCalcul = ''
+    signalerLambda(message)
+    return
+  }
   await calcul.calculer(props.slug, { lambda_barre: lambdaBarre.value, courbe: courbeChoisie.value })
 }
 
@@ -107,7 +124,7 @@ const chartOptions = computed(() => ({
     </div>
 
     <div class="form-column">
-      <form class="card form-card" @submit.prevent="soumettre">
+      <form class="card form-card" novalidate @submit.prevent="soumettre">
         <span class="form-card__title">Calculer χ</span>
 
         <div class="field">
@@ -130,13 +147,17 @@ const chartOptions = computed(() => ({
           <label class="field-label" for="lambda">Élancement réduit λ̄</label>
           <input
             id="lambda"
+            ref="champLambda"
             v-model="lambdaBarre"
             class="input input-mono"
             type="number"
             step="any"
             min="0"
             required
+            :aria-invalid="erreurLambda ? 'true' : undefined"
+            :aria-describedby="erreurLambda ? 'lambda-erreur' : undefined"
           />
+          <p v-if="erreurLambda" id="lambda-erreur" role="alert" class="field-error">{{ erreurLambda }}</p>
         </div>
 
         <button type="submit" class="btn btn-primary btn-block" :disabled="calcul.chargementCalcul">Calculer</button>

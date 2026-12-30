@@ -1,22 +1,22 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { useCalculStore } from '@/stores/calcul'
 import type { AbaqueDonnee } from '@/stores/calcul'
+import { useErreurChamp } from '@/composables/useErreurChamp'
+import { libelleColonne, libelleValeur, versGrandeur } from '@/lib/libelles'
 import BoutonCopierResultat from './BoutonCopierResultat.vue'
 
 const props = defineProps<{ slug: string; donnees: AbaqueDonnee[] }>()
 const calcul = useCalculStore()
 
 const cleChoisie = ref('')
-const erreurCle = ref('')
-const champCle = useTemplateRef<HTMLSelectElement>('champCle')
-
-watch(cleChoisie, () => (erreurCle.value = ''))
+const { erreur: erreurCle, signaler: signalerCle } = useErreurChamp(cleChoisie, 'champCle')
 
 async function obtenir() {
   if (!cleChoisie.value) {
-    erreurCle.value = 'Choisis une classe de résistance.'
-    champCle.value?.focus()
+    // L'erreur de l'API vient de la saisie précédente : la laisser contredirait le message du champ.
+    calcul.erreurCalcul = ''
+    signalerCle('Choisis une classe de résistance.')
     return
   }
   await calcul.calculer(props.slug, { cle: cleChoisie.value })
@@ -27,7 +27,7 @@ const parametresCopies = computed(() => {
   return cle === undefined ? [] : [{ libelle: 'Classe de résistance', valeur: cle }]
 })
 const resultatsCopies = computed(() =>
-  Object.entries(calcul.resultat?.resultat ?? {}).map(([libelle, valeur]) => ({ libelle, valeur })),
+  Object.entries(calcul.resultat?.resultat ?? {}).map(([cle, valeur]) => versGrandeur(cle, valeur)),
 )
 
 // Pas de schéma connu à l'avance (`valeurs` est une structure libre par
@@ -74,8 +74,8 @@ const colonnes = computed(() => {
         <span class="result-card__label">Résultat — {{ cleChoisie }}</span>
         <div class="result-card__grid">
           <div v-for="(valeur, cle) in calcul.resultat.resultat" :key="cle" class="result-card__tile">
-            <span class="result-card__tile-label">{{ cle }}</span>
-            <span class="result-card__tile-value">{{ valeur }}</span>
+            <span class="result-card__tile-label">{{ libelleColonne(cle) }}</span>
+            <span class="result-card__tile-value">{{ libelleValeur(cle, valeur) }}</span>
           </div>
         </div>
         <BoutonCopierResultat :parametres="parametresCopies" :resultats="resultatsCopies" />
@@ -92,7 +92,7 @@ const colonnes = computed(() => {
           <thead>
             <tr>
               <th>Classe</th>
-              <th v-for="colonne in colonnes" :key="colonne">{{ colonne }}</th>
+              <th v-for="colonne in colonnes" :key="colonne">{{ libelleColonne(colonne) }}</th>
             </tr>
           </thead>
           <tbody>
@@ -103,7 +103,7 @@ const colonnes = computed(() => {
               @click="cleChoisie = donnee.cle"
             >
               <td>{{ donnee.cle }}</td>
-              <td v-for="colonne in colonnes" :key="colonne">{{ donnee.valeurs[colonne] }}</td>
+              <td v-for="colonne in colonnes" :key="colonne">{{ libelleValeur(colonne, donnee.valeurs[colonne]) }}</td>
             </tr>
           </tbody>
         </table>
@@ -157,13 +157,10 @@ const colonnes = computed(() => {
   padding-right: 40px;
 }
 
+/* Pas de doublon avec .input[aria-invalid] de main.css : .classe-select, de même
+   spécificité et chargé après, y imposerait la bordure primaire. */
 .classe-select[aria-invalid='true'] {
   border-color: var(--color-sols);
-}
-
-.field-error {
-  font-size: 12.5px;
-  color: var(--color-sols);
 }
 
 .result-card {

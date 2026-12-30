@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { cleanup, fireEvent, render, screen } from '@testing-library/vue'
+import { AxiosError } from 'axios'
 import { api } from '@/services/api'
 import { useCatalogueStore, type Abaque } from '@/stores/catalogue'
 import { graphique, remplacerPressePapiers, restaurerPressePapiers } from './outils'
@@ -92,5 +93,51 @@ describe('TerzaghiCalcul', () => {
     await calculer('30')
 
     expect(graphique().options).toMatchObject({ responsive: true, maintainAspectRatio: false })
+  })
+
+  it("demande φ' en français, sans appeler l'API, quand le champ est vide", async () => {
+    const post = vi.spyOn(api, 'post')
+    afficher()
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Calculer' }))
+
+    const champ = screen.getByLabelText("Angle de frottement interne φ' (degrés)")
+    expect(screen.getByRole('alert').textContent).toBe("Renseigne l'angle de frottement interne φ'.")
+    expect(champ.getAttribute('aria-invalid')).toBe('true')
+    expect(document.activeElement).toBe(champ)
+    expect(post).not.toHaveBeenCalled()
+  })
+
+  it("retire le message dès qu'un angle est saisi", async () => {
+    afficher()
+    await fireEvent.click(screen.getByRole('button', { name: 'Calculer' }))
+
+    await fireEvent.update(screen.getByLabelText("Angle de frottement interne φ' (degrés)"), '30')
+
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it.each(['-5', '90', '95'])("refuse sous le champ un φ' hors de [0° ; 90°[ (%s), sans appeler l'API", async (valeur) => {
+    const post = vi.spyOn(api, 'post')
+    afficher()
+
+    await calculer(valeur)
+
+    const champ = screen.getByLabelText("Angle de frottement interne φ' (degrés)")
+    expect(screen.getByRole('alert').textContent).toBe("φ' doit être compris entre 0° et 90° (exclu).")
+    expect(champ.getAttribute('aria-invalid')).toBe('true')
+    expect(document.activeElement).toBe(champ)
+    expect(post).not.toHaveBeenCalled()
+  })
+
+  it("n'affiche que le message du champ quand une erreur de l'API précédait", async () => {
+    vi.spyOn(api, 'post').mockRejectedValueOnce(new AxiosError('Bad Request', '400', undefined, null, { status: 400, data: { error: { code: 'validation', message: 'Refusé par l\'API.', details: {} } } } as never))
+    afficher()
+    await calculer('30')
+    expect((await screen.findByRole('alert')).textContent).toBe("Refusé par l'API.")
+
+    await calculer('')
+
+    expect(screen.getAllByRole('alert').map((a) => a.textContent)).toEqual(["Renseigne l'angle de frottement interne φ'."])
   })
 })

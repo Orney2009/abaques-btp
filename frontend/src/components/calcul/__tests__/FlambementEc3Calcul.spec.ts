@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { cleanup, fireEvent, render, screen } from '@testing-library/vue'
+import { AxiosError } from 'axios'
 import { api } from '@/services/api'
 import { useCatalogueStore, type Abaque } from '@/stores/catalogue'
 import { graphique, remplacerPressePapiers, restaurerPressePapiers } from './outils'
@@ -121,5 +122,48 @@ describe('FlambementEc3Calcul', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Copier le résultat' }))
 
     expect((await screen.findByRole('alert')).textContent).toContain('Copie impossible')
+  })
+
+  it("demande λ̄ en français, sans appeler l'API, quand le champ est vide", async () => {
+    const post = vi.spyOn(api, 'post')
+    afficher()
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Calculer' }))
+
+    const champ = screen.getByLabelText('Élancement réduit λ̄')
+    expect(screen.getByRole('alert').textContent).toBe("Renseigne l'élancement réduit λ̄.")
+    expect(champ.getAttribute('aria-invalid')).toBe('true')
+    expect(document.activeElement).toBe(champ)
+    expect(post).not.toHaveBeenCalled()
+  })
+
+  it.each(['0', '-0.5'])("refuse en français un λ̄ qui n'est pas strictement positif (%s)", async (valeur) => {
+    const post = vi.spyOn(api, 'post')
+    afficher()
+
+    await calculer(valeur)
+
+    expect(screen.getByRole('alert').textContent).toBe('λ̄ doit être strictement positif.')
+    expect(post).not.toHaveBeenCalled()
+  })
+
+  it("retire le message dès qu'un élancement est saisi", async () => {
+    afficher()
+    await fireEvent.click(screen.getByRole('button', { name: 'Calculer' }))
+
+    await fireEvent.update(screen.getByLabelText('Élancement réduit λ̄'), '1.2')
+
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it("n'affiche que le message du champ quand une erreur de l'API précédait", async () => {
+    vi.spyOn(api, 'post').mockRejectedValueOnce(new AxiosError('Bad Request', '400', undefined, null, { status: 400, data: { error: { code: 'validation', message: 'Refusé par l\'API.', details: {} } } } as never))
+    afficher()
+    await calculer('1.2')
+    expect((await screen.findByRole('alert')).textContent).toBe("Refusé par l'API.")
+
+    await calculer('')
+
+    expect(screen.getAllByRole('alert').map((a) => a.textContent)).toEqual(["Renseigne l'élancement réduit λ̄."])
   })
 })

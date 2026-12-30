@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import type { AbaqueDonnee } from '@/stores/calcul'
 import Icon from '@/components/common/Icon.vue'
+import { libelleColonne, libelleValeur } from '@/lib/libelles'
 
 const props = defineProps<{ donnees: AbaqueDonnee[] }>()
 
@@ -23,12 +24,17 @@ function valeurPour(donnee: AbaqueDonnee, colonne: string) {
   return colonne === 'cle' ? donnee.cle : donnee.valeurs[colonne]
 }
 
+function sansAccents(texte: string) {
+  return texte.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
+}
+
 const lignes = computed(() => {
-  const terme = recherche.value.trim().toLowerCase()
+  const terme = sansAccents(recherche.value.trim())
   let resultat = props.donnees.filter((donnee) => {
     if (!terme) return true
-    const texte = `${donnee.cle} ${Object.values(donnee.valeurs).join(' ')}`.toLowerCase()
-    return texte.includes(terme)
+    // Comme la recherche du catalogue (AB-005) : « resineux » doit trouver le libellé affiché « Résineux ».
+    const valeurs = Object.entries(donnee.valeurs).map(([cle, valeur]) => libelleValeur(cle, valeur))
+    return sansAccents(`${donnee.cle} ${valeurs.join(' ')}`).includes(terme)
   })
 
   resultat = [...resultat].sort((a, b) => {
@@ -67,13 +73,13 @@ function trierPar(colonne: string) {
           <tr>
             <th>
               <button type="button" class="ref-table__sort" @click="trierPar('cle')">
-                Clé
+                Désignation
                 <Icon v-if="triColonne === 'cle'" name="chevron-down" :size="12" :class="{ 'is-desc': triDescendant }" />
               </button>
             </th>
             <th v-for="colonne in colonnes" :key="colonne">
               <button type="button" class="ref-table__sort" @click="trierPar(colonne)">
-                {{ colonne }}
+                {{ libelleColonne(colonne) }}
                 <Icon v-if="triColonne === colonne" name="chevron-down" :size="12" :class="{ 'is-desc': triDescendant }" />
               </button>
             </th>
@@ -82,7 +88,7 @@ function trierPar(colonne: string) {
         <tbody>
           <tr v-for="ligne in lignes" :key="ligne.id">
             <td>{{ ligne.cle }}</td>
-            <td v-for="colonne in colonnes" :key="colonne">{{ ligne.valeurs[colonne] }}</td>
+            <td v-for="colonne in colonnes" :key="colonne">{{ libelleValeur(colonne, ligne.valeurs[colonne]) }}</td>
           </tr>
         </tbody>
       </table>
