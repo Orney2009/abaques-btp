@@ -1,34 +1,34 @@
 import type { Grandeur } from './texteResultat'
 
 interface DefinitionGrandeur {
-  symbole: string
+  libelle: string
   unite?: string
 }
 
 // Clés de AbaqueDonnee.valeurs telles que seedées par les migrations de
 // backend/calcul : une clé ajoutée côté admin sans entrée ici reste affichée brute.
 const GRANDEURS: Record<string, DefinitionGrandeur> = {
-  famille: { symbole: 'Famille' },
-  h_mm: { symbole: 'h', unite: 'mm' },
-  b_mm: { symbole: 'b', unite: 'mm' },
-  tw_mm: { symbole: 'tw', unite: 'mm' },
-  tf_mm: { symbole: 'tf', unite: 'mm' },
-  A_cm2: { symbole: 'A', unite: 'cm²' },
-  G_kg_m: { symbole: 'G', unite: 'kg/m' },
+  famille: { libelle: 'Famille' },
+  h_mm: { libelle: 'h', unite: 'mm' },
+  b_mm: { libelle: 'b', unite: 'mm' },
+  tw_mm: { libelle: 'tw', unite: 'mm' },
+  tf_mm: { libelle: 'tf', unite: 'mm' },
+  A_cm2: { libelle: 'A', unite: 'cm²' },
+  G_kg_m: { libelle: 'G', unite: 'kg/m' },
 
-  fck_mpa: { symbole: 'fck', unite: 'MPa' },
-  fcm_mpa: { symbole: 'fcm', unite: 'MPa' },
+  fck_mpa: { libelle: 'fck', unite: 'MPa' },
+  fcm_mpa: { libelle: 'fcm', unite: 'MPa' },
   // EC2 Table 3.1 donne deux fractiles ; la colonne seedée est le fractile 5 %.
-  fctk_mpa: { symbole: 'fctk,0.05', unite: 'MPa' },
-  fctm_mpa: { symbole: 'fctm', unite: 'MPa' },
-  Ecm_gpa: { symbole: 'Ecm', unite: 'GPa' },
+  fctk_mpa: { libelle: 'fctk,0.05', unite: 'MPa' },
+  fctm_mpa: { libelle: 'fctm', unite: 'MPa' },
+  Ecm_gpa: { libelle: 'Ecm', unite: 'GPa' },
 
-  essence: { symbole: 'Essence' },
-  fm_k_mpa: { symbole: 'fm,k', unite: 'MPa' },
-  ft0_k_mpa: { symbole: 'ft,0,k', unite: 'MPa' },
-  fc0_k_mpa: { symbole: 'fc,0,k', unite: 'MPa' },
-  E0_mean_gpa: { symbole: 'E0,mean', unite: 'GPa' },
-  rho_k_kg_m3: { symbole: 'ρk', unite: 'kg/m³' },
+  essence: { libelle: 'Essence' },
+  fm_k_mpa: { libelle: 'fm,k', unite: 'MPa' },
+  ft0_k_mpa: { libelle: 'ft,0,k', unite: 'MPa' },
+  fc0_k_mpa: { libelle: 'fc,0,k', unite: 'MPa' },
+  E0_mean_gpa: { libelle: 'E0,mean', unite: 'GPa' },
+  rho_k_kg_m3: { libelle: 'ρk', unite: 'kg/m³' },
 }
 
 const VALEURS: Record<string, Record<string, string>> = {
@@ -39,7 +39,7 @@ const VALEURS: Record<string, Record<string, string>> = {
 export function libelleColonne(cle: string): string {
   const definition = GRANDEURS[cle]
   if (!definition) return cle
-  return definition.unite ? `${definition.symbole} (${definition.unite})` : definition.symbole
+  return definition.unite ? `${definition.libelle} (${definition.unite})` : definition.libelle
 }
 
 /** Valeur telle qu'affichée : les codes connus (« resineux ») sont traduits, le reste est rendu tel quel. */
@@ -50,7 +50,7 @@ export function libelleValeur(cle: string, valeur: unknown): string {
 }
 
 /** Grandeur prête pour le texte copié, l'unité placée après la valeur (« fck : 30 MPa »). */
-export function grandeur(cle: string, valeur: unknown): Grandeur {
+export function versGrandeur(cle: string, valeur: unknown): Grandeur {
   const definition = GRANDEURS[cle]
-  return { libelle: definition?.symbole ?? cle, valeur: libelleValeur(cle, valeur), unite: definition?.unite }
+  return { libelle: definition?.libelle ?? cle, valeur: libelleValeur(cle, valeur), unite: definition?.unite }
 }

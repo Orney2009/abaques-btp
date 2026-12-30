@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { useCalculStore } from '@/stores/calcul'
 import type { AbaqueDonnee } from '@/stores/calcul'
 import { useErreurChamp } from '@/composables/useErreurChamp'
-import { grandeur, libelleColonne, libelleValeur } from '@/lib/libelles'
+import { libelleColonne, libelleValeur, versGrandeur } from '@/lib/libelles'
 import BoutonCopierResultat from './BoutonCopierResultat.vue'
 
 const props = defineProps<{ slug: string; donnees: AbaqueDonnee[] }>()
@@ -27,7 +27,7 @@ const parametresCopies = computed(() => {
   return cle === undefined ? [] : [{ libelle: 'Classe de résistance', valeur: cle }]
 })
 const resultatsCopies = computed(() =>
-  Object.entries(calcul.resultat?.resultat ?? {}).map(([cle, valeur]) => grandeur(cle, valeur)),
+  Object.entries(calcul.resultat?.resultat ?? {}).map(([cle, valeur]) => versGrandeur(cle, valeur)),
 )
 
 // Pas de schéma connu à l'avance (`valeurs` est une structure libre par
