@@ -30,7 +30,7 @@ async function envoyer() {
 }
 
 function messages() {
-  return screen.queryAllByRole('alert').map((alerte) => alerte.textContent?.trim())
+  return screen.queryAllByRole('alert').map((alerte) => alerte.textContent)
 }
 
 beforeEach(() => {
