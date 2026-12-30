@@ -44,6 +44,10 @@ function comparer(colonne: string, va: unknown, vb: unknown) {
   const na = enNombre(va)
   const nb = enNombre(vb)
   if (na !== null && nb !== null) return na - nb
+  // Nombres avant texte : comparer un nombre au texte par le collator rendrait l'ordre circulaire
+  // dans une colonne mixte (« 1.25 » < « 1.5 » < « 1.10 x » < « 1.25 »).
+  if (na !== null) return -1
+  if (nb !== null) return 1
   return collation.compare(libelleValeur(colonne, va), libelleValeur(colonne, vb))
 }
 

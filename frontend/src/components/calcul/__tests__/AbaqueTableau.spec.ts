@@ -147,6 +147,27 @@ describe('AbaqueTableau : tri des profilés', () => {
       expect(designations()).toEqual(['C', 'A', 'D', 'B'])
     })
 
+    // « 1.10 x » se range entre « 1.5 » et « 1.25 » pour le collator : sans règle commune, la comparaison
+    // bouclerait et le résultat dépendrait de l'ordre de réception.
+    const MIXTE = [
+      { id: 'a', cle: 'A', valeurs: { e: '1.10 x' } },
+      { id: 'b', cle: 'B', valeurs: { e: '1.5' } },
+      { id: 'c', cle: 'C', valeurs: { e: '1.25' } },
+    ]
+    const PERMUTATIONS = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]
+
+    it.each(PERMUTATIONS)(
+      'place les nombres avant le texte dans une colonne qui mélange les deux (réception %i, %i, %i)',
+      async (...indices) => {
+        const donnees = indices.map((i, ordre) => ({ ...MIXTE[i]!, ordre }))
+        render(AbaqueTableau, { props: { donnees } })
+
+        await fireEvent.click(screen.getByRole('button', { name: 'e' }))
+
+        expect(designations()).toEqual(['C', 'B', 'A'])
+      },
+    )
+
     it('ordonne les valeurs structurées selon leur texte affiché', async () => {
       const donnees = [
         { id: 'a', cle: 'A', ordre: 0, valeurs: { plage: { min: 2 } as unknown as number } },
