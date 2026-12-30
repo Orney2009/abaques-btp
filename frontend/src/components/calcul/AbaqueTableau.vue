@@ -54,6 +54,11 @@ const lignes = computed(() => {
   )
 })
 
+function sensDuTri(colonne: string) {
+  if (triColonne.value !== colonne) return undefined
+  return triDescendant.value ? 'descending' : 'ascending'
+}
+
 function trierPar(colonne: string) {
   if (triColonne.value === colonne) {
     triDescendant.value = !triDescendant.value
@@ -78,13 +83,13 @@ function trierPar(colonne: string) {
       <table class="ref-table">
         <thead>
           <tr>
-            <th>
+            <th :aria-sort="sensDuTri('cle')">
               <button type="button" class="ref-table__sort" @click="trierPar('cle')">
                 Désignation
                 <Icon v-if="triColonne === 'cle'" name="chevron-down" :size="12" :class="{ 'is-desc': triDescendant }" />
               </button>
             </th>
-            <th v-for="colonne in colonnes" :key="colonne">
+            <th v-for="colonne in colonnes" :key="colonne" :aria-sort="sensDuTri(colonne)">
               <button type="button" class="ref-table__sort" @click="trierPar(colonne)">
                 {{ libelleColonne(colonne) }}
                 <Icon v-if="triColonne === colonne" name="chevron-down" :size="12" :class="{ 'is-desc': triDescendant }" />
