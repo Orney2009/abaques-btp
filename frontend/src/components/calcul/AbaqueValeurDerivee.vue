@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { useCalculStore } from '@/stores/calcul'
 import type { AbaqueDonnee } from '@/stores/calcul'
+import { useErreurChamp } from '@/composables/useErreurChamp'
 import { grandeur, libelleColonne, libelleValeur } from '@/lib/libelles'
 import BoutonCopierResultat from './BoutonCopierResultat.vue'
 
@@ -9,15 +10,11 @@ const props = defineProps<{ slug: string; donnees: AbaqueDonnee[] }>()
 const calcul = useCalculStore()
 
 const cleChoisie = ref('')
-const erreurCle = ref('')
-const champCle = useTemplateRef<HTMLSelectElement>('champCle')
-
-watch(cleChoisie, () => (erreurCle.value = ''))
+const { erreur: erreurCle, signaler: signalerCle } = useErreurChamp(cleChoisie, 'champCle')
 
 async function obtenir() {
   if (!cleChoisie.value) {
-    erreurCle.value = 'Choisis une classe de résistance.'
-    champCle.value?.focus()
+    signalerCle('Choisis une classe de résistance.')
     return
   }
   await calcul.calculer(props.slug, { cle: cleChoisie.value })

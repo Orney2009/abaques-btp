@@ -1,20 +1,17 @@
 <script setup lang="ts">
-import { ref, useTemplateRef, watch } from 'vue'
+import { ref } from 'vue'
 import { useSignalementsStore } from '@/stores/signalements'
+import { useErreurChamp } from '@/composables/useErreurChamp'
 
 const signalements = useSignalementsStore()
 const ouvert = ref(false)
 const message = ref('')
-const erreurMessage = ref('')
-const champMessage = useTemplateRef<HTMLTextAreaElement>('champMessage')
-
-watch(message, () => (erreurMessage.value = ''))
+const { erreur: erreurMessage, signaler: signalerMessage } = useErreurChamp(message, 'champMessage')
 
 async function soumettre() {
   // Un message fait d'espaces passerait `required` mais n'apprend rien à l'admin.
   if (!message.value.trim()) {
-    erreurMessage.value = "Décris l'abaque qui manque."
-    champMessage.value?.focus()
+    signalerMessage("Décris l'abaque qui manque.")
     return
   }
   await signalements.envoyer(message.value)

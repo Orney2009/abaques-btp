@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { Line } from '@/lib/chartjs'
 import { useCalculStore } from '@/stores/calcul'
+import { useErreurChamp } from '@/composables/useErreurChamp'
 import BoutonCopierResultat from './BoutonCopierResultat.vue'
 
 const props = defineProps<{ slug: string }>()
@@ -9,15 +10,11 @@ const calcul = useCalculStore()
 
 // v-model rend un nombre sur un input type="number", '' quand le champ est vide.
 const phi = ref<number | ''>('')
-const erreurPhi = ref('')
-const champPhi = useTemplateRef<HTMLInputElement>('champPhi')
-
-watch(phi, () => (erreurPhi.value = ''))
+const { erreur: erreurPhi, signaler: signalerPhi } = useErreurChamp(phi, 'champPhi')
 
 async function soumettre() {
   if (phi.value === '') {
-    erreurPhi.value = "Renseigne l'angle de frottement interne φ'."
-    champPhi.value?.focus()
+    signalerPhi("Renseigne l'angle de frottement interne φ'.")
     return
   }
   await calcul.calculer(props.slug, { phi: phi.value })

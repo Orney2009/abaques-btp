@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { Line } from '@/lib/chartjs'
 import { useCalculStore } from '@/stores/calcul'
+import { useErreurChamp } from '@/composables/useErreurChamp'
 import BoutonCopierResultat from './BoutonCopierResultat.vue'
 
 const props = defineProps<{ slug: string }>()
@@ -12,10 +13,7 @@ const COURBES = ['a0', 'a', 'b', 'c', 'd']
 // v-model rend un nombre sur un input type="number", '' quand le champ est vide.
 const lambdaBarre = ref<number | ''>('')
 const courbeChoisie = ref('b')
-const erreurLambda = ref('')
-const champLambda = useTemplateRef<HTMLInputElement>('champLambda')
-
-watch(lambdaBarre, () => (erreurLambda.value = ''))
+const { erreur: erreurLambda, signaler: signalerLambda } = useErreurChamp(lambdaBarre, 'champLambda')
 
 function messageLambda() {
   if (lambdaBarre.value === '') return "Renseigne l'élancement réduit λ̄."
@@ -25,9 +23,9 @@ function messageLambda() {
 }
 
 async function soumettre() {
-  erreurLambda.value = messageLambda()
-  if (erreurLambda.value) {
-    champLambda.value?.focus()
+  const message = messageLambda()
+  if (message) {
+    signalerLambda(message)
     return
   }
   await calcul.calculer(props.slug, { lambda_barre: lambdaBarre.value, courbe: courbeChoisie.value })
