@@ -117,4 +117,40 @@ describe('AbaqueTableau : tri des profilés', () => {
     expect(designations()).toEqual(['IPE 80', 'IPE 100', 'IPE 600'])
     expect(screen.getAllByRole('columnheader').map((th) => th.getAttribute('aria-sort'))).toEqual([null, null])
   })
+
+  describe('comparaison des valeurs', () => {
+    const MESURES = [
+      { id: 'a', cle: 'A', ordre: 0, valeurs: { e: '1.5' } },
+      { id: 'b', cle: 'B', ordre: 1, valeurs: {} },
+      { id: 'c', cle: 'C', ordre: 2, valeurs: { e: '10' } },
+      { id: 'd', cle: 'D', ordre: 3, valeurs: { e: '1.25' } },
+    ]
+
+    async function trierSurE(clics: number) {
+      render(AbaqueTableau, { props: { donnees: MESURES } })
+      for (let i = 0; i < clics; i++) await fireEvent.click(screen.getByRole('button', { name: 'e' }))
+    }
+
+    it('compare par valeur les nombres reçus en texte et place les cellules vides en dernier', async () => {
+      await trierSurE(1)
+      expect(designations()).toEqual(['D', 'A', 'C', 'B'])
+    })
+
+    it('garde les cellules vides en dernier en tri décroissant', async () => {
+      await trierSurE(2)
+      expect(designations()).toEqual(['C', 'A', 'D', 'B'])
+    })
+
+    it('ordonne les valeurs structurées selon leur texte affiché', async () => {
+      const donnees = [
+        { id: 'a', cle: 'A', ordre: 0, valeurs: { plage: { min: 2 } as unknown as number } },
+        { id: 'b', cle: 'B', ordre: 1, valeurs: { plage: { min: 1 } as unknown as number } },
+      ]
+      render(AbaqueTableau, { props: { donnees } })
+
+      await fireEvent.click(screen.getByRole('button', { name: 'plage' }))
+
+      expect(designations()).toEqual(['B', 'A'])
+    })
+  })
 })

@@ -28,9 +28,23 @@ function valeurPour(donnee: AbaqueDonnee, colonne: string) {
 // `numeric` : « IPE 80 » avant « IPE 600 », qu'une comparaison de chaînes inverserait.
 const collation = new Intl.Collator('fr', { numeric: true, sensitivity: 'base' })
 
-function comparer(va: unknown, vb: unknown) {
-  if (typeof va === 'number' && typeof vb === 'number') return va - vb
-  return collation.compare(String(va ?? ''), String(vb ?? ''))
+function estVide(valeur: unknown) {
+  return valeur === undefined || valeur === null || valeur === ''
+}
+
+// Une valeur saisie en texte dans l'admin (« 1.25 ») doit se trier comme un nombre : `numeric` du collator
+// lirait la partie décimale comme un entier séparé et placerait « 1.5 » avant « 1.25 ».
+function enNombre(valeur: unknown) {
+  if (typeof valeur === 'number') return valeur
+  if (typeof valeur === 'string' && valeur.trim() !== '' && Number.isFinite(Number(valeur))) return Number(valeur)
+  return null
+}
+
+function comparer(colonne: string, va: unknown, vb: unknown) {
+  const na = enNombre(va)
+  const nb = enNombre(vb)
+  if (na !== null && nb !== null) return na - nb
+  return collation.compare(libelleValeur(colonne, va), libelleValeur(colonne, vb))
 }
 
 function sansAccents(texte: string) {
@@ -49,9 +63,14 @@ const lignes = computed(() => {
   const colonne = triColonne.value
   if (colonne === null) return [...resultat].sort((a, b) => a.ordre - b.ordre)
 
-  return [...resultat].sort(
-    (a, b) => comparer(valeurPour(a, colonne), valeurPour(b, colonne)) * (triDescendant.value ? -1 : 1),
-  )
+  const sens = triDescendant.value ? -1 : 1
+  return [...resultat].sort((a, b) => {
+    const va = valeurPour(a, colonne)
+    const vb = valeurPour(b, colonne)
+    // Hors du sens du tri : une cellule vide n'a pas de rang et ne doit pas passer en tête.
+    if (estVide(va) || estVide(vb)) return Number(estVide(va)) - Number(estVide(vb))
+    return comparer(colonne, va, vb) * sens
+  })
 })
 
 function sensDuTri(colonne: string) {
