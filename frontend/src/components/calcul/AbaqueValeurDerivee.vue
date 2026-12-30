@@ -157,6 +157,8 @@ const colonnes = computed(() => {
   padding-right: 40px;
 }
 
+/* Pas de doublon avec .input[aria-invalid] de main.css : .classe-select, de même
+   spécificité et chargé après, y imposerait la bordure primaire. */
 .classe-select[aria-invalid='true'] {
   border-color: var(--color-sols);
 }
