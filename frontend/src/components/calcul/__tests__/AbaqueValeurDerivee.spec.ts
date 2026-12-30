@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { cleanup, fireEvent, render, screen } from '@testing-library/vue'
+import { AxiosError } from 'axios'
 import { api } from '@/services/api'
 import { useCatalogueStore, type Abaque } from '@/stores/catalogue'
 import { remplacerPressePapiers, restaurerPressePapiers } from './outils'
@@ -96,5 +97,18 @@ describe('AbaqueValeurDerivee', () => {
     await fireEvent.update(screen.getByLabelText('Classe de résistance'), 'C25/30')
 
     expect(screen.queryByText('Choisis une classe de résistance.')).toBeNull()
+  })
+
+  it("n'affiche que le message du champ quand une erreur de l'API précédait", async () => {
+    vi.spyOn(api, 'post').mockRejectedValueOnce(new AxiosError('Bad Request', '400', undefined, null, { status: 400, data: { error: { code: 'validation', message: 'Refusé par l\'API.', details: {} } } } as never))
+    afficher()
+    await fireEvent.update(screen.getByLabelText('Classe de résistance'), 'C30/37')
+    await fireEvent.click(screen.getByRole('button', { name: 'Calculer' }))
+    expect((await screen.findByRole('alert')).textContent).toBe("Refusé par l'API.")
+
+    await fireEvent.update(screen.getByLabelText('Classe de résistance'), '')
+    await fireEvent.click(screen.getByRole('button', { name: 'Calculer' }))
+
+    expect(screen.getAllByRole('alert').map((a) => a.textContent)).toEqual(['Choisis une classe de résistance.'])
   })
 })

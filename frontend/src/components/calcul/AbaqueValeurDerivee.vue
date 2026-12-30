@@ -14,6 +14,8 @@ const { erreur: erreurCle, signaler: signalerCle } = useErreurChamp(cleChoisie, 
 
 async function obtenir() {
   if (!cleChoisie.value) {
+    // L'erreur de l'API vient de la saisie précédente : la laisser contredirait le message du champ.
+    calcul.erreurCalcul = ''
     signalerCle('Choisis une classe de résistance.')
     return
   }

@@ -22,6 +22,8 @@ function messagePhi() {
 async function soumettre() {
   const message = messagePhi()
   if (message) {
+    // L'erreur de l'API vient de la saisie précédente : la laisser contredirait le message du champ.
+    calcul.erreurCalcul = ''
     signalerPhi(message)
     return
   }

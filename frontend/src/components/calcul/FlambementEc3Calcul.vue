@@ -25,6 +25,8 @@ function messageLambda() {
 async function soumettre() {
   const message = messageLambda()
   if (message) {
+    // L'erreur de l'API vient de la saisie précédente : la laisser contredirait le message du champ.
+    calcul.erreurCalcul = ''
     signalerLambda(message)
     return
   }

@@ -11,6 +11,8 @@ const { erreur: erreurMessage, signaler: signalerMessage } = useErreurChamp(mess
 async function soumettre() {
   // Un message fait d'espaces passerait `required` mais n'apprend rien à l'admin.
   if (!message.value.trim()) {
+    // L'erreur de l'API vient de la saisie précédente : la laisser contredirait le message du champ.
+    signalements.erreur = ''
     signalerMessage("Décris l'abaque qui manque.")
     return
   }

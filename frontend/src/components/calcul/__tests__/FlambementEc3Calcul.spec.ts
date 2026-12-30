@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { cleanup, fireEvent, render, screen } from '@testing-library/vue'
+import { AxiosError } from 'axios'
 import { api } from '@/services/api'
 import { useCatalogueStore, type Abaque } from '@/stores/catalogue'
 import { graphique, remplacerPressePapiers, restaurerPressePapiers } from './outils'
@@ -153,5 +154,16 @@ describe('FlambementEc3Calcul', () => {
     await fireEvent.update(screen.getByLabelText('Élancement réduit λ̄'), '1.2')
 
     expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it("n'affiche que le message du champ quand une erreur de l'API précédait", async () => {
+    vi.spyOn(api, 'post').mockRejectedValueOnce(new AxiosError('Bad Request', '400', undefined, null, { status: 400, data: { error: { code: 'validation', message: 'Refusé par l\'API.', details: {} } } } as never))
+    afficher()
+    await calculer('1.2')
+    expect((await screen.findByRole('alert')).textContent).toBe("Refusé par l'API.")
+
+    await calculer('')
+
+    expect(screen.getAllByRole('alert').map((a) => a.textContent)).toEqual(["Renseigne l'élancement réduit λ̄."])
   })
 })
