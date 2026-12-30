@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/vue'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/vue'
 import AbaqueTableau from '../AbaqueTableau.vue'
 
 const PROFILES = [
@@ -69,7 +69,7 @@ describe('AbaqueTableau : tri des profilés', () => {
   ]
 
   function designations() {
-    return screen.getAllByRole('row').slice(1).map((tr) => tr.querySelector('td')?.textContent)
+    return screen.getAllByRole('row').slice(1).map((ligne) => within(ligne).getAllByRole('cell')[0]?.textContent)
   }
 
   it("présente les lignes dans l'ordre de référence de l'abaque", () => {
