@@ -7,7 +7,8 @@ import { libelleColonne, libelleValeur } from '@/lib/libelles'
 const props = defineProps<{ donnees: AbaqueDonnee[] }>()
 
 const recherche = ref('')
-const triColonne = ref('cle')
+// `null` : ordre de référence de l'abaque (`ordre`), qui suit les tables de la norme.
+const triColonne = ref<string | null>(null)
 const triDescendant = ref(false)
 
 // Pas de schéma connu à l'avance (`valeurs` est une structure libre par
@@ -24,35 +25,71 @@ function valeurPour(donnee: AbaqueDonnee, colonne: string) {
   return colonne === 'cle' ? donnee.cle : donnee.valeurs[colonne]
 }
 
+// `numeric` : « IPE 80 » avant « IPE 600 », qu'une comparaison de chaînes inverserait.
+const collation = new Intl.Collator('fr', { numeric: true, sensitivity: 'base' })
+
+function estVide(valeur: unknown) {
+  return valeur === undefined || valeur === null || valeur === ''
+}
+
+// Une valeur saisie en texte dans l'admin (« 1.25 ») doit se trier comme un nombre : `numeric` du collator
+// lirait la partie décimale comme un entier séparé et placerait « 1.5 » avant « 1.25 ».
+function enNombre(valeur: unknown) {
+  if (typeof valeur === 'number') return valeur
+  if (typeof valeur === 'string' && valeur.trim() !== '' && Number.isFinite(Number(valeur))) return Number(valeur)
+  return null
+}
+
+function comparer(colonne: string, va: unknown, vb: unknown) {
+  const na = enNombre(va)
+  const nb = enNombre(vb)
+  if (na !== null && nb !== null) return na - nb
+  // Nombres avant texte : comparer un nombre au texte par le collator rendrait l'ordre circulaire
+  // dans une colonne mixte (« 1.25 » < « 1.5 » < « 1.10 x » < « 1.25 »).
+  if (na !== null) return -1
+  if (nb !== null) return 1
+  return collation.compare(libelleValeur(colonne, va), libelleValeur(colonne, vb))
+}
+
 function sansAccents(texte: string) {
   return texte.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 }
 
 const lignes = computed(() => {
   const terme = sansAccents(recherche.value.trim())
-  let resultat = props.donnees.filter((donnee) => {
+  const resultat = props.donnees.filter((donnee) => {
     if (!terme) return true
     // Comme la recherche du catalogue (AB-005) : « resineux » doit trouver le libellé affiché « Résineux ».
     const valeurs = Object.entries(donnee.valeurs).map(([cle, valeur]) => libelleValeur(cle, valeur))
     return sansAccents(`${donnee.cle} ${valeurs.join(' ')}`).includes(terme)
   })
 
-  resultat = [...resultat].sort((a, b) => {
-    const va = valeurPour(a, triColonne.value)
-    const vb = valeurPour(b, triColonne.value)
-    if (va === vb) return 0
-    return (va! > vb! ? 1 : -1) * (triDescendant.value ? -1 : 1)
-  })
+  const colonne = triColonne.value
+  if (colonne === null) return [...resultat].sort((a, b) => a.ordre - b.ordre)
 
-  return resultat
+  const sens = triDescendant.value ? -1 : 1
+  return [...resultat].sort((a, b) => {
+    const va = valeurPour(a, colonne)
+    const vb = valeurPour(b, colonne)
+    // Hors du sens du tri : une cellule vide n'a pas de rang et ne doit pas passer en tête.
+    if (estVide(va) || estVide(vb)) return Number(estVide(va)) - Number(estVide(vb))
+    return comparer(colonne, va, vb) * sens
+  })
 })
 
+function sensDuTri(colonne: string) {
+  if (triColonne.value !== colonne) return undefined
+  return triDescendant.value ? 'descending' : 'ascending'
+}
+
 function trierPar(colonne: string) {
-  if (triColonne.value === colonne) {
-    triDescendant.value = !triDescendant.value
-  } else {
+  if (triColonne.value !== colonne) {
     triColonne.value = colonne
     triDescendant.value = false
+  } else if (!triDescendant.value) {
+    triDescendant.value = true
+  } else {
+    triColonne.value = null
   }
 }
 </script>
@@ -71,13 +108,13 @@ function trierPar(colonne: string) {
       <table class="ref-table">
         <thead>
           <tr>
-            <th>
+            <th :aria-sort="sensDuTri('cle')">
               <button type="button" class="ref-table__sort" @click="trierPar('cle')">
                 Désignation
                 <Icon v-if="triColonne === 'cle'" name="chevron-down" :size="12" :class="{ 'is-desc': triDescendant }" />
               </button>
             </th>
-            <th v-for="colonne in colonnes" :key="colonne">
+            <th v-for="colonne in colonnes" :key="colonne" :aria-sort="sensDuTri(colonne)">
               <button type="button" class="ref-table__sort" @click="trierPar(colonne)">
                 {{ libelleColonne(colonne) }}
                 <Icon v-if="triColonne === colonne" name="chevron-down" :size="12" :class="{ 'is-desc': triDescendant }" />

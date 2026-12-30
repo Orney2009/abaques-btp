@@ -16,7 +16,7 @@ const categorie = defineModel<string>('categorie', { default: '' })
         id="q"
         v-model="q"
         type="search"
-        placeholder="Rechercher par nom, norme, profilé…"
+        placeholder="Nom, norme, profilé…"
       />
       <button type="submit" class="btn btn-primary">Chercher</button>
     </form>

@@ -119,7 +119,7 @@ const chartOptions = computed(() => ({
       <p v-else class="skeleton-text">Renseigne un élancement réduit pour afficher la courbe.</p>
 
       <p class="chart-card__hint">
-        Le repère orange se place sur la courbe à chaque calcul, à partir de l'élancement réduit saisi ci-contre.
+        Le repère orange se place sur la courbe à chaque calcul, à partir de l'élancement réduit λ̄ saisi dans le formulaire.
       </p>
     </div>
 

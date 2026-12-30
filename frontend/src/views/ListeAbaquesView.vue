@@ -94,6 +94,7 @@ watch(() => route.query, rechercher, { immediate: true })
 
 .liste__grid {
   list-style: none;
+  padding: 0;
   display: flex;
   flex-direction: column;
   gap: 14px;

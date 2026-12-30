@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/vue'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/vue'
 import AbaqueTableau from '../AbaqueTableau.vue'
 
 const PROFILES = [
@@ -58,5 +58,126 @@ describe('AbaqueTableau', () => {
     render(AbaqueTableau, { props: { donnees } })
 
     expect(screen.getByRole('cell', { name: '{"min":1,"max":2}' })).toBeTruthy()
+  })
+})
+
+describe('AbaqueTableau : tri des profilés', () => {
+  const IPE = [
+    { id: 'c', cle: 'IPE 600', ordre: 2, valeurs: { h_mm: 600 } },
+    { id: 'a', cle: 'IPE 80', ordre: 0, valeurs: { h_mm: 80 } },
+    { id: 'b', cle: 'IPE 100', ordre: 1, valeurs: { h_mm: 100 } },
+  ]
+
+  function designations() {
+    return screen.getAllByRole('row').slice(1).map((ligne) => within(ligne).getAllByRole('cell')[0]?.textContent)
+  }
+
+  it("présente les lignes dans l'ordre de référence de l'abaque", () => {
+    // `ordre` diffère ici de l'ordre de réception, de l'ordre alphabétique et de l'ordre naturel des désignations.
+    const donnees = [
+      { id: 'a', cle: 'IPE 80', ordre: 1, valeurs: { h_mm: 80 } },
+      { id: 'b', cle: 'IPE 100', ordre: 2, valeurs: { h_mm: 100 } },
+      { id: 'c', cle: 'IPE 600', ordre: 0, valeurs: { h_mm: 600 } },
+    ]
+    render(AbaqueTableau, { props: { donnees } })
+
+    expect(designations()).toEqual(['IPE 600', 'IPE 80', 'IPE 100'])
+  })
+
+  it('trie la désignation dans l’ordre naturel des nombres, dans les deux sens', async () => {
+    render(AbaqueTableau, { props: { donnees: [...IPE].reverse().map((p, i) => ({ ...p, ordre: i })) } })
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Désignation' }))
+    expect(designations()).toEqual(['IPE 80', 'IPE 100', 'IPE 600'])
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Désignation' }))
+    expect(designations()).toEqual(['IPE 600', 'IPE 100', 'IPE 80'])
+  })
+
+  it('annonce le sens du tri sur l’en-tête de la colonne triée', async () => {
+    render(AbaqueTableau, { props: { donnees: IPE } })
+    const sensDesTris = () => screen.getAllByRole('columnheader').map((th) => th.getAttribute('aria-sort'))
+    expect(sensDesTris()).toEqual([null, null])
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Désignation' }))
+    expect(sensDesTris()).toEqual(['ascending', null])
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Désignation' }))
+    expect(sensDesTris()).toEqual(['descending', null])
+  })
+
+  it("revient à l'ordre de référence au troisième clic sur une colonne", async () => {
+    // `ordre` diffère du tri croissant sur h : un troisième clic qui retrierait en croissant serait détecté.
+    const donnees = [
+      { id: 'a', cle: 'IPE 80', ordre: 1, valeurs: { h_mm: 80 } },
+      { id: 'b', cle: 'IPE 100', ordre: 2, valeurs: { h_mm: 100 } },
+      { id: 'c', cle: 'IPE 600', ordre: 0, valeurs: { h_mm: 600 } },
+    ]
+    render(AbaqueTableau, { props: { donnees } })
+    const bouton = screen.getByRole('button', { name: 'h (mm)' })
+
+    await fireEvent.click(bouton)
+    await fireEvent.click(bouton)
+    await fireEvent.click(bouton)
+
+    expect(designations()).toEqual(['IPE 600', 'IPE 80', 'IPE 100'])
+    expect(screen.getAllByRole('columnheader').map((th) => th.getAttribute('aria-sort'))).toEqual([null, null])
+  })
+
+  describe('comparaison des valeurs', () => {
+    const MESURES = [
+      { id: 'a', cle: 'A', ordre: 0, valeurs: { e: '1.5' } },
+      { id: 'b', cle: 'B', ordre: 1, valeurs: {} },
+      { id: 'c', cle: 'C', ordre: 2, valeurs: { e: '10' } },
+      { id: 'd', cle: 'D', ordre: 3, valeurs: { e: '1.25' } },
+    ]
+
+    async function trierSurE(clics: number) {
+      render(AbaqueTableau, { props: { donnees: MESURES } })
+      for (let i = 0; i < clics; i++) await fireEvent.click(screen.getByRole('button', { name: 'e' }))
+    }
+
+    it('compare par valeur les nombres reçus en texte et place les cellules vides en dernier', async () => {
+      await trierSurE(1)
+      expect(designations()).toEqual(['D', 'A', 'C', 'B'])
+    })
+
+    it('garde les cellules vides en dernier en tri décroissant', async () => {
+      await trierSurE(2)
+      expect(designations()).toEqual(['C', 'A', 'D', 'B'])
+    })
+
+    // « 1.10 x » se range entre « 1.5 » et « 1.25 » pour le collator : sans règle commune, la comparaison
+    // bouclerait et le résultat dépendrait de l'ordre de réception.
+    const MIXTE = [
+      { id: 'a', cle: 'A', valeurs: { e: '1.10 x' } },
+      { id: 'b', cle: 'B', valeurs: { e: '1.5' } },
+      { id: 'c', cle: 'C', valeurs: { e: '1.25' } },
+    ]
+    const PERMUTATIONS = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]
+
+    it.each(PERMUTATIONS)(
+      'place les nombres avant le texte dans une colonne qui mélange les deux (réception %i, %i, %i)',
+      async (...indices) => {
+        const donnees = indices.map((i, ordre) => ({ ...MIXTE[i]!, ordre }))
+        render(AbaqueTableau, { props: { donnees } })
+
+        await fireEvent.click(screen.getByRole('button', { name: 'e' }))
+
+        expect(designations()).toEqual(['C', 'B', 'A'])
+      },
+    )
+
+    it('ordonne les valeurs structurées selon leur texte affiché', async () => {
+      const donnees = [
+        { id: 'a', cle: 'A', ordre: 0, valeurs: { plage: { min: 2 } as unknown as number } },
+        { id: 'b', cle: 'B', ordre: 1, valeurs: { plage: { min: 1 } as unknown as number } },
+      ]
+      render(AbaqueTableau, { props: { donnees } })
+
+      await fireEvent.click(screen.getByRole('button', { name: 'plage' }))
+
+      expect(designations()).toEqual(['B', 'A'])
+    })
   })
 })
