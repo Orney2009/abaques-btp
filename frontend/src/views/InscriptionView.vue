@@ -180,6 +180,7 @@ async function soumettre() {
 
 .auth-card__errors {
   list-style: none;
+  padding: 0;
   display: flex;
   flex-direction: column;
   gap: 4px;
