@@ -44,10 +44,6 @@ function comparer(colonne: string, va: unknown, vb: unknown) {
   const na = enNombre(va)
   const nb = enNombre(vb)
   if (na !== null && nb !== null) return na - nb
-  // Nombres avant texte : comparer un nombre au texte par le collator rendrait l'ordre circulaire
-  // dans une colonne mixte (« 1.25 » < « 1.5 » < « 1.10 x » < « 1.25 »).
-  if (na !== null) return -1
-  if (nb !== null) return 1
   return collation.compare(libelleValeur(colonne, va), libelleValeur(colonne, vb))
 }
 
@@ -73,6 +69,11 @@ const lignes = computed(() => {
     const vb = valeurPour(b, colonne)
     // Hors du sens du tri : une cellule vide n'a pas de rang et ne doit pas passer en tête.
     if (estVide(va) || estVide(vb)) return Number(estVide(va)) - Number(estVide(vb))
+    // Texte après les nombres, dans les deux sens : un texte libre (« n.c. ») vaut une valeur absente.
+    // Comparer un nombre au texte par le collator rendrait aussi l'ordre circulaire dans une colonne
+    // mixte (« 1.25 » < « 1.5 » < « 1.10 x » < « 1.25 »).
+    const textes = Number(enNombre(va) === null) - Number(enNombre(vb) === null)
+    if (textes !== 0) return textes
     return comparer(colonne, va, vb) * sens
   })
 })
