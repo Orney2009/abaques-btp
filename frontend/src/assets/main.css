@@ -136,6 +136,15 @@ textarea.input {
   font-family: var(--font-mono);
 }
 
+.input[aria-invalid='true'] {
+  border-color: var(--color-sols);
+}
+
+.field-error {
+  font-size: 12.5px;
+  color: var(--color-sols);
+}
+
 .search-bar {
   display: flex;
   align-items: center;

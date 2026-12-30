@@ -122,4 +122,36 @@ describe('FlambementEc3Calcul', () => {
 
     expect((await screen.findByRole('alert')).textContent).toContain('Copie impossible')
   })
+
+  it("demande λ̄ en français, sans appeler l'API, quand le champ est vide", async () => {
+    const post = vi.spyOn(api, 'post')
+    afficher()
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Calculer' }))
+
+    const champ = screen.getByLabelText('Élancement réduit λ̄')
+    expect(screen.getByRole('alert').textContent).toBe("Renseigne l'élancement réduit λ̄.")
+    expect(champ.getAttribute('aria-invalid')).toBe('true')
+    expect(document.activeElement).toBe(champ)
+    expect(post).not.toHaveBeenCalled()
+  })
+
+  it.each(['0', '-0.5'])("refuse en français un λ̄ qui n'est pas strictement positif (%s)", async (valeur) => {
+    const post = vi.spyOn(api, 'post')
+    afficher()
+
+    await calculer(valeur)
+
+    expect(screen.getByRole('alert').textContent).toBe('λ̄ doit être strictement positif.')
+    expect(post).not.toHaveBeenCalled()
+  })
+
+  it("retire le message dès qu'un élancement est saisi", async () => {
+    afficher()
+    await fireEvent.click(screen.getByRole('button', { name: 'Calculer' }))
+
+    await fireEvent.update(screen.getByLabelText('Élancement réduit λ̄'), '1.2')
+
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
 })

@@ -162,11 +162,6 @@ const colonnes = computed(() => {
   border-color: var(--color-sols);
 }
 
-.field-error {
-  font-size: 12.5px;
-  color: var(--color-sols);
-}
-
 .result-card {
   display: flex;
   flex-direction: column;

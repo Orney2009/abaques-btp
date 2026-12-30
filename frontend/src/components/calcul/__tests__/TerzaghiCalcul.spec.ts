@@ -93,4 +93,26 @@ describe('TerzaghiCalcul', () => {
 
     expect(graphique().options).toMatchObject({ responsive: true, maintainAspectRatio: false })
   })
+
+  it("demande φ' en français, sans appeler l'API, quand le champ est vide", async () => {
+    const post = vi.spyOn(api, 'post')
+    afficher()
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Calculer' }))
+
+    const champ = screen.getByLabelText("Angle de frottement interne φ' (degrés)")
+    expect(screen.getByRole('alert').textContent).toBe("Renseigne l'angle de frottement interne φ'.")
+    expect(champ.getAttribute('aria-invalid')).toBe('true')
+    expect(document.activeElement).toBe(champ)
+    expect(post).not.toHaveBeenCalled()
+  })
+
+  it("retire le message dès qu'un angle est saisi", async () => {
+    afficher()
+    await fireEvent.click(screen.getByRole('button', { name: 'Calculer' }))
+
+    await fireEvent.update(screen.getByLabelText("Angle de frottement interne φ' (degrés)"), '30')
+
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
 })

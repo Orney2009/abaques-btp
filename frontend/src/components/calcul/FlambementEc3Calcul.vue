@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import { Line } from '@/lib/chartjs'
 import { useCalculStore } from '@/stores/calcul'
 import BoutonCopierResultat from './BoutonCopierResultat.vue'
@@ -9,10 +9,27 @@ const calcul = useCalculStore()
 
 const COURBES = ['a0', 'a', 'b', 'c', 'd']
 
-const lambdaBarre = ref('')
+// v-model rend un nombre sur un input type="number", '' quand le champ est vide.
+const lambdaBarre = ref<number | ''>('')
 const courbeChoisie = ref('b')
+const erreurLambda = ref('')
+const champLambda = useTemplateRef<HTMLInputElement>('champLambda')
+
+watch(lambdaBarre, () => (erreurLambda.value = ''))
+
+function messageLambda() {
+  if (lambdaBarre.value === '') return "Renseigne l'élancement réduit λ̄."
+  // Même borne que flambement_ec3 côté API, qui refuse λ̄ = 0.
+  if (lambdaBarre.value <= 0) return 'λ̄ doit être strictement positif.'
+  return ''
+}
 
 async function soumettre() {
+  erreurLambda.value = messageLambda()
+  if (erreurLambda.value) {
+    champLambda.value?.focus()
+    return
+  }
   await calcul.calculer(props.slug, { lambda_barre: lambdaBarre.value, courbe: courbeChoisie.value })
 }
 
@@ -107,7 +124,7 @@ const chartOptions = computed(() => ({
     </div>
 
     <div class="form-column">
-      <form class="card form-card" @submit.prevent="soumettre">
+      <form class="card form-card" novalidate @submit.prevent="soumettre">
         <span class="form-card__title">Calculer χ</span>
 
         <div class="field">
@@ -130,13 +147,17 @@ const chartOptions = computed(() => ({
           <label class="field-label" for="lambda">Élancement réduit λ̄</label>
           <input
             id="lambda"
+            ref="champLambda"
             v-model="lambdaBarre"
             class="input input-mono"
             type="number"
             step="any"
             min="0"
             required
+            :aria-invalid="erreurLambda ? 'true' : undefined"
+            :aria-describedby="erreurLambda ? 'lambda-erreur' : undefined"
           />
+          <p v-if="erreurLambda" id="lambda-erreur" role="alert" class="field-error">{{ erreurLambda }}</p>
         </div>
 
         <button type="submit" class="btn btn-primary btn-block" :disabled="calcul.chargementCalcul">Calculer</button>

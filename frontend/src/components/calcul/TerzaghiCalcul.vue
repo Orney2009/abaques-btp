@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import { Line } from '@/lib/chartjs'
 import { useCalculStore } from '@/stores/calcul'
 import BoutonCopierResultat from './BoutonCopierResultat.vue'
@@ -7,9 +7,19 @@ import BoutonCopierResultat from './BoutonCopierResultat.vue'
 const props = defineProps<{ slug: string }>()
 const calcul = useCalculStore()
 
-const phi = ref('')
+// v-model rend un nombre sur un input type="number", '' quand le champ est vide.
+const phi = ref<number | ''>('')
+const erreurPhi = ref('')
+const champPhi = useTemplateRef<HTMLInputElement>('champPhi')
+
+watch(phi, () => (erreurPhi.value = ''))
 
 async function soumettre() {
+  if (phi.value === '') {
+    erreurPhi.value = "Renseigne l'angle de frottement interne φ'."
+    champPhi.value?.focus()
+    return
+  }
   await calcul.calculer(props.slug, { phi: phi.value })
 }
 
@@ -129,12 +139,23 @@ const chartOptions = computed(() => ({
     </div>
 
     <div class="form-column">
-      <form class="card form-card" @submit.prevent="soumettre">
+      <form class="card form-card" novalidate @submit.prevent="soumettre">
         <span class="form-card__title">Calculer Nq, Nc, Nγ</span>
 
         <div class="field">
           <label class="field-label" for="phi">Angle de frottement interne φ' (degrés)</label>
-          <input id="phi" v-model="phi" class="input input-mono" type="number" step="any" required />
+          <input
+            id="phi"
+            ref="champPhi"
+            v-model="phi"
+            class="input input-mono"
+            type="number"
+            step="any"
+            required
+            :aria-invalid="erreurPhi ? 'true' : undefined"
+            :aria-describedby="erreurPhi ? 'phi-erreur' : undefined"
+          />
+          <p v-if="erreurPhi" id="phi-erreur" role="alert" class="field-error">{{ erreurPhi }}</p>
         </div>
 
         <button type="submit" class="btn btn-primary btn-block" :disabled="calcul.chargementCalcul">Calculer</button>
