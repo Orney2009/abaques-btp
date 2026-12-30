@@ -168,6 +168,16 @@ describe('AbaqueTableau : tri des profilés', () => {
       },
     )
 
+    it('garde le texte après les nombres en tri décroissant, comme les cellules vides', async () => {
+      const donnees = MIXTE.map((d, ordre) => ({ ...d, ordre }))
+      render(AbaqueTableau, { props: { donnees } })
+
+      await fireEvent.click(screen.getByRole('button', { name: 'e' }))
+      await fireEvent.click(screen.getByRole('button', { name: 'e' }))
+
+      expect(designations()).toEqual(['B', 'C', 'A'])
+    })
+
     it('ordonne les valeurs structurées selon leur texte affiché', async () => {
       const donnees = [
         { id: 'a', cle: 'A', ordre: 0, valeurs: { plage: { min: 2 } as unknown as number } },
