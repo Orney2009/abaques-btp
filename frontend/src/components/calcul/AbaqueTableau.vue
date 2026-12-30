@@ -7,7 +7,8 @@ import { libelleColonne, libelleValeur } from '@/lib/libelles'
 const props = defineProps<{ donnees: AbaqueDonnee[] }>()
 
 const recherche = ref('')
-const triColonne = ref('cle')
+// `null` : ordre de référence de l'abaque (`ordre`), qui suit les tables de la norme.
+const triColonne = ref<string | null>(null)
 const triDescendant = ref(false)
 
 // Pas de schéma connu à l'avance (`valeurs` est une structure libre par
@@ -24,27 +25,33 @@ function valeurPour(donnee: AbaqueDonnee, colonne: string) {
   return colonne === 'cle' ? donnee.cle : donnee.valeurs[colonne]
 }
 
+// `numeric` : « IPE 80 » avant « IPE 600 », qu'une comparaison de chaînes inverserait.
+const collation = new Intl.Collator('fr', { numeric: true, sensitivity: 'base' })
+
+function comparer(va: unknown, vb: unknown) {
+  if (typeof va === 'number' && typeof vb === 'number') return va - vb
+  return collation.compare(String(va ?? ''), String(vb ?? ''))
+}
+
 function sansAccents(texte: string) {
   return texte.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 }
 
 const lignes = computed(() => {
   const terme = sansAccents(recherche.value.trim())
-  let resultat = props.donnees.filter((donnee) => {
+  const resultat = props.donnees.filter((donnee) => {
     if (!terme) return true
     // Comme la recherche du catalogue (AB-005) : « resineux » doit trouver le libellé affiché « Résineux ».
     const valeurs = Object.entries(donnee.valeurs).map(([cle, valeur]) => libelleValeur(cle, valeur))
     return sansAccents(`${donnee.cle} ${valeurs.join(' ')}`).includes(terme)
   })
 
-  resultat = [...resultat].sort((a, b) => {
-    const va = valeurPour(a, triColonne.value)
-    const vb = valeurPour(b, triColonne.value)
-    if (va === vb) return 0
-    return (va! > vb! ? 1 : -1) * (triDescendant.value ? -1 : 1)
-  })
+  const colonne = triColonne.value
+  if (colonne === null) return [...resultat].sort((a, b) => a.ordre - b.ordre)
 
-  return resultat
+  return [...resultat].sort(
+    (a, b) => comparer(valeurPour(a, colonne), valeurPour(b, colonne)) * (triDescendant.value ? -1 : 1),
+  )
 })
 
 function trierPar(colonne: string) {

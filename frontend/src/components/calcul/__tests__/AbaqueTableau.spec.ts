@@ -60,3 +60,32 @@ describe('AbaqueTableau', () => {
     expect(screen.getByRole('cell', { name: '{"min":1,"max":2}' })).toBeTruthy()
   })
 })
+
+describe('AbaqueTableau : tri des profilés', () => {
+  // L'ordre de référence (`ordre`) diffère volontairement de l'ordre de réception et de l'ordre alphabétique.
+  const IPE = [
+    { id: 'c', cle: 'IPE 600', ordre: 2, valeurs: { h_mm: 600 } },
+    { id: 'a', cle: 'IPE 80', ordre: 0, valeurs: { h_mm: 80 } },
+    { id: 'b', cle: 'IPE 100', ordre: 1, valeurs: { h_mm: 100 } },
+  ]
+
+  function designations() {
+    return screen.getAllByRole('row').slice(1).map((tr) => tr.querySelector('td')?.textContent)
+  }
+
+  it("présente les lignes dans l'ordre de référence de l'abaque", () => {
+    render(AbaqueTableau, { props: { donnees: IPE } })
+
+    expect(designations()).toEqual(['IPE 80', 'IPE 100', 'IPE 600'])
+  })
+
+  it('trie la désignation dans l’ordre naturel des nombres, dans les deux sens', async () => {
+    render(AbaqueTableau, { props: { donnees: [...IPE].reverse().map((p, i) => ({ ...p, ordre: i })) } })
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Désignation' }))
+    expect(designations()).toEqual(['IPE 80', 'IPE 100', 'IPE 600'])
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Désignation' }))
+    expect(designations()).toEqual(['IPE 600', 'IPE 100', 'IPE 80'])
+  })
+})
