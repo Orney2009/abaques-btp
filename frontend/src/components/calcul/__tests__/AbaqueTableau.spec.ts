@@ -107,14 +107,20 @@ describe('AbaqueTableau : tri des profilés', () => {
   })
 
   it("revient à l'ordre de référence au troisième clic sur une colonne", async () => {
-    render(AbaqueTableau, { props: { donnees: IPE } })
+    // `ordre` diffère du tri croissant sur h : un troisième clic qui retrierait en croissant serait détecté.
+    const donnees = [
+      { id: 'a', cle: 'IPE 80', ordre: 1, valeurs: { h_mm: 80 } },
+      { id: 'b', cle: 'IPE 100', ordre: 2, valeurs: { h_mm: 100 } },
+      { id: 'c', cle: 'IPE 600', ordre: 0, valeurs: { h_mm: 600 } },
+    ]
+    render(AbaqueTableau, { props: { donnees } })
     const bouton = screen.getByRole('button', { name: 'h (mm)' })
 
     await fireEvent.click(bouton)
     await fireEvent.click(bouton)
     await fireEvent.click(bouton)
 
-    expect(designations()).toEqual(['IPE 80', 'IPE 100', 'IPE 600'])
+    expect(designations()).toEqual(['IPE 600', 'IPE 80', 'IPE 100'])
     expect(screen.getAllByRole('columnheader').map((th) => th.getAttribute('aria-sort'))).toEqual([null, null])
   })
 
