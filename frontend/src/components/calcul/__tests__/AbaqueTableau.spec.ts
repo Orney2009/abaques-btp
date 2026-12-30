@@ -62,7 +62,6 @@ describe('AbaqueTableau', () => {
 })
 
 describe('AbaqueTableau : tri des profilés', () => {
-  // L'ordre de référence (`ordre`) diffère volontairement de l'ordre de réception et de l'ordre alphabétique.
   const IPE = [
     { id: 'c', cle: 'IPE 600', ordre: 2, valeurs: { h_mm: 600 } },
     { id: 'a', cle: 'IPE 80', ordre: 0, valeurs: { h_mm: 80 } },
@@ -74,9 +73,15 @@ describe('AbaqueTableau : tri des profilés', () => {
   }
 
   it("présente les lignes dans l'ordre de référence de l'abaque", () => {
-    render(AbaqueTableau, { props: { donnees: IPE } })
+    // `ordre` diffère ici de l'ordre de réception, de l'ordre alphabétique et de l'ordre naturel des désignations.
+    const donnees = [
+      { id: 'a', cle: 'IPE 80', ordre: 1, valeurs: { h_mm: 80 } },
+      { id: 'b', cle: 'IPE 100', ordre: 2, valeurs: { h_mm: 100 } },
+      { id: 'c', cle: 'IPE 600', ordre: 0, valeurs: { h_mm: 600 } },
+    ]
+    render(AbaqueTableau, { props: { donnees } })
 
-    expect(designations()).toEqual(['IPE 80', 'IPE 100', 'IPE 600'])
+    expect(designations()).toEqual(['IPE 600', 'IPE 80', 'IPE 100'])
   })
 
   it('trie la désignation dans l’ordre naturel des nombres, dans les deux sens', async () => {
