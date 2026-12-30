@@ -14,15 +14,26 @@ const password = ref('')
 const confirmation = ref('')
 const erreurs = ref<string[]>([])
 const enCours = ref(false)
-const { erreur: erreurEmail, signaler: signalerEmail } = useErreurChamp(email, 'champEmail')
-const { erreur: erreurPassword, signaler: signalerPassword } = useErreurChamp(password, 'champPassword')
+const { erreur: erreurEmail, signaler: signalerEmail, effacer: effacerEmail } = useErreurChamp(email, 'champEmail')
+const {
+  erreur: erreurPassword,
+  signaler: signalerPassword,
+  effacer: effacerPassword,
+} = useErreurChamp(password, 'champPassword')
 // Le mot de passe compte aussi : le corriger peut lever l'écart avec la confirmation.
-const { erreur: erreurConfirmation, signaler: signalerConfirmation } = useErreurChamp(
+const {
+  erreur: erreurConfirmation,
+  signaler: signalerConfirmation,
+  effacer: effacerConfirmation,
+} = useErreurChamp(
   [password, confirmation],
   'champConfirmation',
 )
 
 function champsValides() {
+  effacerEmail()
+  effacerPassword()
+  effacerConfirmation()
   const message = messageEmail(email.value)
   if (message) {
     signalerEmail(message)

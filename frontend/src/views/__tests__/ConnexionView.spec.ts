@@ -107,6 +107,18 @@ describe('ConnexionView', () => {
     expect(messages()).toEqual(['Renseigne ton email.'])
   })
 
+  it("n'affiche qu'un message à la fois quand un autre champ devient invalide", async () => {
+    afficher()
+    await remplir('toi@exemple.com', '')
+    await envoyer()
+
+    await fireEvent.update(screen.getByLabelText('Email'), '')
+    await envoyer()
+
+    expect(messages()).toEqual(['Renseigne ton email.'])
+    expect(screen.getByLabelText('Mot de passe').getAttribute('aria-invalid')).toBeNull()
+  })
+
   it('se connecte quand les champs sont valides', async () => {
     afficher()
     await remplir('toi@exemple.com', 'secret')

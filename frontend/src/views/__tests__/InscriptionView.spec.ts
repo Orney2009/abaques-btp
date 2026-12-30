@@ -123,6 +123,18 @@ describe('InscriptionView', () => {
     expect(messages()).toEqual(['Renseigne ton email.'])
   })
 
+  it("n'affiche qu'un message à la fois quand un autre champ devient invalide", async () => {
+    afficher()
+    await remplir('toi@exemple.com', 'secret', '')
+    await envoyer()
+
+    await fireEvent.update(screen.getByLabelText('Email'), '')
+    await envoyer()
+
+    expect(messages()).toEqual(['Renseigne ton email.'])
+    expect(screen.getByLabelText('Confirmer le mot de passe').getAttribute('aria-invalid')).toBeNull()
+  })
+
   it('crée le compte quand les champs sont valides', async () => {
     afficher()
     await remplir('toi@exemple.com', 'secret', 'secret')

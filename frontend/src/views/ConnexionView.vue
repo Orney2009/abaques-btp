@@ -14,10 +14,16 @@ const email = ref('')
 const password = ref('')
 const erreur = ref('')
 const enCours = ref(false)
-const { erreur: erreurEmail, signaler: signalerEmail } = useErreurChamp(email, 'champEmail')
-const { erreur: erreurPassword, signaler: signalerPassword } = useErreurChamp(password, 'champPassword')
+const { erreur: erreurEmail, signaler: signalerEmail, effacer: effacerEmail } = useErreurChamp(email, 'champEmail')
+const {
+  erreur: erreurPassword,
+  signaler: signalerPassword,
+  effacer: effacerPassword,
+} = useErreurChamp(password, 'champPassword')
 
 function champsValides() {
+  effacerEmail()
+  effacerPassword()
   const message = messageEmail(email.value)
   if (message) {
     signalerEmail(message)
